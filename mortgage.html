@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#122334">
+<title>Ипотечный калькулятор с графиком и сравнением | 2К Сделка</title>
+<meta name="description" content="Рассчитайте ежемесячный платеж, проценты и расходы на сделку. Сравните два варианта ипотеки и скачайте график по месяцам без регистрации."><link rel="canonical" href="https://papakult.github.io/2k-sdelka-demo/mortgage.html"><meta property="og:url" content="https://papakult.github.io/2k-sdelka-demo/mortgage.html"><meta property="og:type" content="website"><meta property="og:locale" content="ru_RU"><meta property="og:title" content="Ипотечный калькулятор с графиком и сравнением | 2К Сделка"><meta property="og:description" content="Рассчитайте ежемесячный платеж, проценты и расходы на сделку. Сравните два варианта ипотеки и скачайте график по месяцам без регистрации."><meta property="og:image" content="https://papakult.github.io/2k-sdelka-demo/assets/hero.webp"><script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Ипотечный калькулятор с графиком и сравнением", "description": "Рассчитайте ежемесячный платеж, проценты и расходы на сделку. Сравните два варианта ипотеки и скачайте график по месяцам без регистрации.", "url": "https://papakult.github.io/2k-sdelka-demo/mortgage.html", "provider": {"@type": "Organization", "name": "2К Сделка", "url": "https://papakult.github.io/2k-sdelka-demo/"}}</script>
+<link rel="icon" href="assets/mark.svg">
+<link rel="preload" href="assets/prata-cyrillic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/hero.webp" as="image">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="style.css">
+<script defer src="app.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
+<symbol id="diagonal" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+<symbol id="right" viewBox="0 0 24 24"><path d="M2 12h20m-8-8 8 8-8 8"/></symbol>
+<symbol id="calculator" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 7h8M8 11h.3m3.7 0h.3m3.7 0h.3M8 14.5h.3m3.7 0h.3m3.7 0h.3M8 18h.3m3.7 0h.3m3.7 0h.3" stroke-width="2"/></symbol>
+<symbol id="plane" viewBox="0 0 24 24"><path d="M21.5 3.5 2 11l7 3 3 7 9.5-17.5ZM9 14 21.5 3.5"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 3v18M3 12h18"/></symbol>
+</svg>
+<main><section class="subhero" id="top"><img src="assets/hero.webp" class="poster" fetchpriority="high" alt=""><div class="wrap"><header>
+<a class="logo" href="./" aria-label="2К Сделка, главная"><img src="assets/mark.svg" alt="">2К Сделка</a>
+<nav id="menu"><a href="services.html">Услуги</a><a href="mortgage.html" aria-current="page">Калькулятор</a><a href="team.html">Эксперты</a><a href="questions.html">Вопросы</a><a href="contacts.html">Контакты</a></nav>
+<button class="outline" data-contact>Консультация <svg><use href="#diagonal"/></svg></button>
+<button id="burger" aria-controls="menu" aria-expanded="false" aria-label="Открыть меню"><i></i><i></i></button>
+</header><div class="crumb"><a href="./">Главная</a><svg><use href="#right"/></svg>Калькулятор</div><h1>Ипотечный калькулятор</h1></div></section><section id="mortgage" class="wrap pad">
+<div class="sectionhead"><h2>Условия кредита</h2><button class="reset" id="reset"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/></svg>Сбросить расчет</button></div>
+<div class="calc">
+<div class="fields">
+<div class="field"><label for="price">Стоимость недвижимости</label><div><input id="price" value="10 000 000" inputmode="numeric" maxlength="12" autocomplete="off"><span>₽</span></div><input aria-label="Стоимость недвижимости в рублях" type="range" min="100000" max="50000000" step="100000" value="10000000"></div>
+<div class="field"><label for="down">Первоначальный взнос</label><div><input id="down" value="3 000 000" inputmode="numeric" maxlength="12" autocomplete="off"><span>₽</span><em id="pct">30%</em></div><input aria-label="Первоначальный взнос в рублях" type="range" min="0" max="10000000" step="10000" value="3000000"></div>
+<div class="field"><label for="years">Срок кредита</label><div><input id="years" value="20" inputmode="numeric" maxlength="2" autocomplete="off"><span id="unit">лет</span></div><input aria-label="Срок кредита в годах" type="range" min="1" max="40" value="20"></div>
+<div class="field"><label for="rate">Годовая ставка</label><div><input id="rate" value="12" inputmode="decimal" maxlength="6" autocomplete="off"><span>%</span></div><input aria-label="Годовая ставка в процентах" type="range" min="0" max="40" step="0.1" value="12"></div>
+<details class="costs"><summary>Расходы на сделку <svg><use href="#plus"/></svg></summary>
+<p>Впишите известные суммы. Эти разовые расходы добавятся к взносу и не войдут в кредит.</p>
+<label>Оценка объекта <input class="extra" inputmode="numeric" maxlength="10" value="0"> ₽</label>
+<label>Страхование <input class="extra" inputmode="numeric" maxlength="10" value="0"> ₽</label>
+<label>Оформление и другие услуги <input class="extra" inputmode="numeric" maxlength="10" value="0"> ₽</label>
+</details>
+<p id="error" role="alert"></p>
+<div class="compare"><button id="keep"><svg><use href="#plus"/></svg>Сравнить два варианта</button><div id="diff" hidden aria-live="polite"></div></div><p class="hint">Ставка указана для примера. Расчет предварительный, с равными ежемесячными платежами. Итоговые условия определит банк.</p>
+</div>
+<div class="result">
+<img src="assets/mark.svg" alt="">
+<span>Ежемесячный платеж</span>
+<output id="monthly" aria-live="polite"></output>
+<dl><div><dt>Сумма кредита</dt><dd id="principal"></dd></div><div><dt>Проценты за весь срок</dt><dd id="interest"></dd></div><div><dt>Всего выплат банку</dt><dd id="total"></dd></div><div><dt>Взнос и расходы на сделку</dt><dd id="initial"></dd></div></dl>
+<button class="gold" id="discuss">Обсудить расчет <svg><use href="#diagonal"/></svg></button>
+<button id="schedule">График платежей</button>
+</div>
+</div>
+</section>
+<section class="white"><div class="wrap pad split"><h2>Как читать расчет</h2><div><p>Платеж по кредиту одинаковый каждый месяц. Сначала большая его часть может уходить на проценты. В графике видно, как постепенно уменьшается долг.</p><p>Измените срок и сравните два варианта. Более длинный срок при той же положительной ставке снижает платеж за месяц, но увеличивает сумму процентов.</p><a class="under" href="https://www.vtb.ru/articles/kak-rasschityvaetsya-ipoteka/">Формула аннуитетного платежа на сайте ВТБ <svg><use href="#diagonal"/></svg></a></div></div></section><section class="guides wrap pad"><a href="semeynaya-ipoteka.html"><img loading="lazy" src="assets/villa.webp" alt=""><span>Семейная ипотека</span><b><svg><use href="#diagonal"/></svg></b></a><a href="vtorichnoe-zhile.html"><img loading="lazy" src="assets/room.webp" alt=""><span>Покупка квартиры на вторичном рынке</span><b><svg><use href="#diagonal"/></svg></b></a></section></main>
+<footer id="footer"><div class="wrap">
+<div class="contact"><div><h2>Обсудим вашу сделку?</h2><p>Первая консультация бесплатная.</p></div><button class="gold" data-contact>Выбрать эксперта <svg><use href="#diagonal"/></svg></button></div>
+<div class="links"><a class="logo" href="./"><img src="assets/mark.svg" alt="">2К Сделка</a><a href="mailto:2k.sdelka@gmail.com">2k.sdelka@gmail.com</a><a href="https://t.me/ipoteka_kfgroup">Группа в Telegram <svg><use href="#plane"/></svg></a><a href="#top">Наверх <svg class="up"><use href="#right"/></svg></a></div>
+<div class="footnav"><a href="services.html">Услуги</a><a href="mortgage.html">Калькулятор</a><a href="team.html">Эксперты</a><a href="questions.html">Вопросы</a><a href="contacts.html">Контакты</a><a href="semeynaya-ipoteka.html">Семейная ипотека</a><a href="vtorichnoe-zhile.html">Покупка квартиры на вторичном рынке</a></div><div class="legal"><span>Демо 007 · Концепт сайта</span><a href="https://2k-sdelka.ru/policy">Политика конфиденциальности</a><a href="https://2k-sdelka.ru/terms">Условия использования</a><a href="https://2k-sdelka.ru/consent">Согласие на обработку данных</a></div></div></footer>
+<dialog id="consult" aria-labelledby="consult-title">
+<button class="close" aria-label="Закрыть"><svg><use href="#plus"/></svg></button>
+<h2 id="consult-title">Консультация</h2>
+<p id="topic"></p>
+<div id="copybox" hidden><p id="quote"></p><button id="copy">Скопировать расчет</button></div>
+<a class="person" href="https://t.me/annakkel"><img class="anna" src="assets/anna.webp" alt=""><span>Анна Кель<small>Ипотечное кредитование</small></span><svg><use href="#plane"/></svg></a>
+<a class="person" href="https://t.me/evgeniyakozlova86"><img class="ev" src="assets/evgeniya.webp" alt=""><span>Евгения Козлова<small>Сопровождение сделки</small></span><svg><use href="#plane"/></svg></a>
+<a id="email" href="mailto:2k.sdelka@gmail.com">Написать на почту <svg><use href="#diagonal"/></svg></a>
+</dialog>
+<dialog id="payments" aria-labelledby="pay-title">
+<button class="close" aria-label="Закрыть"><svg><use href="#plus"/></svg></button>
+<h2 id="pay-title">График платежей</h2>
+<p id="loanInfo"></p>
+<div class="table" tabindex="0"><table><thead><tr><th>Месяц</th><th>Платеж</th><th>Проценты</th><th>В счет долга</th><th>Остаток</th></tr></thead><tbody></tbody></table></div>
+<p class="hint">Суммы в рублях, округлены для показа. График банка может отличаться.</p>
+<button id="csv">Скачать график в CSV</button></dialog>
+</body></html>
