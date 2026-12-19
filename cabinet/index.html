@@ -3,81 +3,28 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
 <meta name="mode" content="demo">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Кабинет администратора | 2К Сделка</title>
-<link rel="icon" href="../assets/mark.svg"><link rel="stylesheet" href="../assets/fonts.css"><link rel="stylesheet" href="desk.css">
-<script defer src="../loans.js"></script><script defer src="templates.js"></script><script defer src="ocr/tesseract.min.js"></script>
-<script defer src="ocr.js"></script><script defer src="pdf/pdf-lib.min.js"></script><script defer src="pdf/fontkit.min.js"></script>
-<script defer src="paper.js"></script><script defer src="desk.js"></script><script defer src="rates.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Вход в кабинет | 2К Сделка</title>
+<link rel="icon" href="../assets/mark.svg"><link rel="stylesheet" href="../assets/fonts.css"><link rel="stylesheet" href="desk.css?v=5">
+<script defer src="entry.js?v=5"></script>
 </head>
 <body>
 <header><div class="wrap bar">
 <a class="brand" href="../"><img src="../assets/mark.svg" width="38" height="44" alt="">2К Сделка</a>
-<nav><button id="home" aria-pressed="true">Документы</button><button id="settings" aria-pressed="false">Ставки</button></nav>
-<a href="../" class="back">На сайт</a><button id="logout" hidden>Выйти</button>
+<a href="../" class="back">На сайт</a>
 </div></header>
-<main class="wrap">
-<div class="context"><span>Кабинет администратора</span><span id="mode">Демо</span></div>
-<p class="notice" id="warning">Открытая демоверсия. Используйте только вымышленные данные и учебные изображения. Фото и текст обрабатываются на этом устройстве. После закрытия вкладки заполнение не сохранится.</p>
-<section id="catalog">
-<h1>Выберите документ</h1>
-<p>Сфотографируйте документы, сверьте поля и получите готовый к печати PDF.</p>
-<div id="choices"></div>
-<details><summary>Когда использовать эти шаблоны</summary>
-<p>Это рабочие проекты для сделок с одним покупателем и одним продавцом. Перед применением согласуйте текст и реквизиты с юристом. Формы кредитного договора выдает банк. Для сделок с долями, детьми, доверенностями или обременениями нужен отдельный разбор. Не оформляйте расписку до фактической оплаты.</p>
-<p>Основа для проверки по ГК РФ <a href="https://www.consultant.ru/document/cons_doc_LAW_9027/a397ec4ca2dd0c96c211ee4e4436628f0cf581a3/">ст. 779</a>, <a href="https://www.consultant.ru/document/cons_doc_LAW_9027/e21d6a868cf614117afa2f93877215e487cd4aee/">782</a>, <a href="https://www.consultant.ru/document/cons_doc_LAW_5142/36878dd6799afdf645dfc02bdf275402c7077d96/">380</a>, <a href="https://www.consultant.ru/document/cons_doc_LAW_5142/f9658bf38181daad404c799a289d3df11ae5fd33/">381</a> и <a href="https://www.consultant.ru/document/cons_doc_LAW_9027/3e859336194c50096387c5694f99883bed271e78/">556</a>. Для сделок с квартирой см. <a href="https://www.consultant.ru/document/cons_doc_LAW_5142/97b643126817ac88d7d189c4e90a598045ca555c/">ст. 429</a>, <a href="https://www.consultant.ru/document/Cons_doc_LAW_9027/331b6728a5c658ade51a4f8a21e4fb2cc48f784e/">554</a>, <a href="https://www.consultant.ru/document/cons_doc_LAW_9027/204ef5bd8ee7ebed418039d7e10112a09fa2bf4e/">555</a>, <a href="https://www.consultant.ru/document/cons_doc_LAW_9027/0be2acfb409d361b7f9ef0fae96cd24011bb1c04/">558</a> и <a href="https://www.consultant.ru/document/cons_doc_LAW_19396/1f3a4fe27578bb6462c1895f13dcc9816a94b8ec/">ст. 77 закона об ипотеке</a>.</p></details>
-</section>
-<section id="editor" hidden>
-<div class="row"><button id="toList" class="plain">Все шаблоны</button><button id="wipe" class="plain">Очистить данные</button></div>
-<h1 id="current"></h1>
-<div id="progress"><span>1. Заполнение</span><span>2. Подписи</span><span>3. PDF</span></div>
-<div id="fill" class="split">
-<aside class="card">
-<h2>Данные с фото</h2>
-<p>Выберите раздел для целой страницы или отдельное поле для крупного плана. Для паспорта добавьте разворот и регистрацию отдельно.</p>
-<label>Куда внести данные нового фото<select id="target"></select></label>
-<div class="buttons"><label class="btn dark">Камера<input type="file" id="camera" accept="image/*" capture="environment"></label><label class="btn">Выбрать фото<input id="images" type="file" accept="image/*" multiple></label></div>
-<p class="small">Можно выбрать сразу несколько фото. Для формата HEIC нужна поддержка браузера.</p>
-<p id="status" role="status"></p><progress id="load" max="1" hidden></progress>
-<div id="scans" hidden>
-<label>Уже обработано<select id="which"></select></label>
-<canvas id="thumb" aria-label="Просмотр снимка"></canvas>
-<div class="row"><button id="rotate" class="plain">Повернуть</button><button id="remove" class="plain">Убрать фото</button></div>
-<label>Текст со снимка<textarea id="raw" autocomplete="off" spellcheck="false" rows="5"></textarea></label>
-<p id="matches"></p>
-<button id="apply" class="dark wide">Заполнить пустые поля</button>
-<details id="manual"><summary>Перенести текст в другое поле</summary>
-<p>Выделите фрагмент в тексте выше или оставьте весь текст.</p><label>Поле документа<select id="destination"></select></label><button id="insert">Вставить текст</button></details>
+<main class="wrap entrance">
+<div class="portal">
+<div class="context">Личный кабинет</div>
+<h1>Вход для<br> администратора</h1>
+<p>Договоры по сделкам с недвижимостью и настройки ипотечного калькулятора</p>
 </div>
-<button id="tryScan" class="plain" hidden>Распознать учебное фото</button><br><button id="sample" class="plain" hidden>Заполнить учебный пример</button>
-</aside>
-<div>
-<div class="row"><h2>Поля документа</h2><span id="count"></span></div>
-<div id="fields"></div>
-<p class="small">Звездочкой отмечены необязательные поля. Цветом выделены значения с фото, сверьте их с оригиналом.</p>
-<button class="dark wide" id="next">Проверить документ</button>
-</div>
-</div>
-<div id="review" hidden>
-<div class="split"><aside class="card">
-<button class="plain" id="edit">Вернуться к полям</button>
-<h2>Подписи и печать</h2><p>Можно оставить место для подписи на бумаге. Используйте только свои изображения или изображения с разрешения владельца.</p>
-<div id="marks"></div>
-<p class="small">Вставленные картинки не подтверждают личность и не заменяют электронную подпись. Перед использованием проверьте <a href="https://www.consultant.ru/document/cons_doc_LAW_112701/1d9a7d8c65fe414edd67ecae8acfa41bdbe52ba1/">условия подписания</a>.</p>
-<label class="confirm"><input type="checkbox" id="verified">Я проверил текст, реквизиты и разрешение на использование изображений</label>
-<button id="prepare" class="dark wide" disabled>Сформировать PDF</button>
-<div id="actions" hidden><button class="dark wide" id="share">Отправить PDF</button>
-<div class="buttons"><a class="btn" id="download" download>Скачать PDF</a><button id="print">Печать</button></div></div>
-<p role="status" id="result"></p>
-<details id="reuse"><summary>Еще документ по этой сделке</summary>
-<p>Перенесу сведения об участниках с теми же ролями и квартире. Снимки, подписи и печать не переносятся. Сохраните текущий PDF заранее.</p>
-<label>Следующий документ<select id="reuseDoc"></select></label>
-<button id="carry" class="wide">Перенести данные</button></details>
-</aside><div><h2>Предпросмотр</h2><div id="preview"></div></div>
-</div></div>
-</section>
-<section id="config" hidden><h1>Ставки и лимиты</h1><p id="rateInfo"></p><div id="rateForm"></div></section>
+<form autocomplete="off" class="card auth" id="auth">
+<div class="user"><span>ЕК</span><div><h2>Евгения Козлова</h2><small>Администратор 2К Сделка</small></div></div>
+<label>Персональный ключ<span class="btn" id="keyLabel"><span>Выбрать файл ключа</span><input id="key" type="file" required></span></label>
+<label>Пароль<input id="pin" type="password" inputmode="numeric" autocomplete="off" minlength="8" maxlength="8" required placeholder="8 цифр"></label>
+<button type="submit" class="dark wide" id="unlock">Войти в кабинет</button>
+<p role="status" id="loginStatus">Понадобятся ваш файл ключа и пароль. Не передавайте их другим людям.</p>
+</form>
 </main>
-<dialog id="draw"><h2 id="drawName"></h2><p>Распишитесь пальцем или мышью</p><canvas id="pad" width="900" height="340"></canvas>
-<button class="plain" id="erase">Стереть</button><div class="buttons"><button id="cancel">Отмена</button><button id="accept" class="dark">Вставить</button></div></dialog>
 </body></html>

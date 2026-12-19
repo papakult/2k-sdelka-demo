@@ -113,3 +113,24 @@ dialog{max-width:min(580px,94%);width:100%}dialog::backdrop{background:#102336a8
  #preview canvas:last-child{break-after:auto}
 }
 header a.back{color:#f6f5f0} #choices .choice:first-child{background-image:linear-gradient(100deg,#12293c 15%,#13273ab8),url(../assets/room.webp)}
+.entrance{display:grid;grid-template-columns:1.15fr 1fr;gap:7%;align-items:center;margin-top:clamp(28px,9vh,118px);width:min(1070px,91%)}
+.portal{overflow:hidden;padding:clamp(26px,3vw,51px);border-radius:24px;color:white;background:linear-gradient(180deg,#0d2136e6,#142a42b5 58%,#152e4321),url(../assets/villa.webp) 60% center/cover;min-height:535px}
+.portal h1{font-size:clamp(30px,3.8vw,52px)}.portal p{color:white;max-width:31ch;margin-top:24px}
+.portal .context{color:var(--gold);margin:8px 0 46px}
+.auth{display:grid;padding:clamp(22px,3.1vw,47px);gap:20px;box-shadow:0 12px 40px #25344608}
+.auth .user{display:flex;align-items:center;gap:14px;padding-bottom:24px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.auth .user span{display:grid;place-items:center;flex-shrink:0;width:54px;height:54px;color:var(--gold);background:var(--ink);font:20px var(--serif);border-radius:50%}
+.auth .user h2{font-size:clamp(18px,2.1vw,24px)}
+.auth small{color:var(--sub)}
+.auth p,.auth button{margin:0}.auth p{font-size:13px}
+.auth #keyLabel{background:#f8f6f1;border-style:dashed;color:#73471d;min-height:53px}
+#keyLabel span{overflow-wrap:anywhere}
+.auth #pin{min-height:50px}
+@media(max-width:740px){
+ .entrance{grid-template-columns:1fr;gap:15px;margin-top:19px;width:min(470px,91%)}
+ .portal{min-height:auto;padding:21px 22px 26px;background-position:50% 56%}
+ .portal p{display:none}.portal .context{margin:0 0 12px}
+ .portal h1{font-size:clamp(24px,6.9vw,31px)}
+ .auth{padding:21px 19px;gap:16px}
+ .auth .user{padding-bottom:17px}
+}
