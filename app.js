@@ -134,6 +134,8 @@ function calculator(){
     const monthly=r?principal*r/-Math.expm1(-n*Math.log1p(r)):principal/n;
     const total=monthly*n,initial=down+extra;
     calc={price,down,years,rate,principal,monthly,initial,n,r};
+    $('.floating-pay strong').textContent=msg?'Проверьте поля':money(monthly);
+    $('.floating-pay').href=msg?'#error':'#estimate';
     compare(!msg);
     Object.entries({monthly,principal,interest:total-principal,total,initial}).forEach(([id,value])=>{
       $('#'+id).textContent=msg?'–':money(value);
