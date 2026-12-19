@@ -48,7 +48,7 @@ function story(){
     v.pause();
     clearTimeout(watchdog);
     frames.forEach(f=>{const img=new Image();img.src='assets/'+f+'.webp'});
-    timer=setInterval(()=>show((index+1)%3),8000);
+    timer=setInterval(()=>show((index+1)%3),6000);
   }
   function update(){
     clearTimeout(watchdog);
@@ -61,7 +61,7 @@ function story(){
     }
     if(v.error||navigator.connection?.saveData){slides();return}
     v.muted=true;
-    if(!v.getAttribute('src'))v.src='assets/story.mp4';
+    if(!v.getAttribute('src'))v.src='assets/story.mp4?v=2';
     if(v.paused){
       watchdog=setTimeout(slides,5000);
       v.play().catch(e=>{if(e.name!=='AbortError')slides()});
@@ -72,7 +72,7 @@ function story(){
     clearTimeout(watchdog);
     v.classList.add('ready');
   };
-  v.ontimeupdate=()=>{if(!fallback&&allowed())show(Math.min(2,Math.floor(v.currentTime/8)))};
+  v.ontimeupdate=()=>{if(!fallback&&allowed())show(Math.min(2,Math.floor(((v.currentTime+.39)%18)/6)))};
   v.onerror=slides;
   v.onwaiting=()=>{clearTimeout(watchdog);watchdog=setTimeout(slides,4500)};
   document.addEventListener('visibilitychange',update);
@@ -87,7 +87,7 @@ function story(){
 }
 if($('#film'))story();
 
-function calculator(){
+async function calculator(){
   const fields=all('.field'), extras=all('.extra'),inputs=fields.map(f=>f.querySelector('input')),ranges=all('input[type=range]');
   const fmt=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
   const money=n=>fmt.format(Math.round(n))+' ₽';
@@ -95,16 +95,84 @@ function calculator(){
   let calc,rows;
   let saved=null;
   const keep=$('#keep'),diff=$('#diff');
+  const familyBox=$('#family'),kind=$('#kind'),kids=$('#children'),options=all('input[name=program]');
+  const query=new URLSearchParams(location.search);
+  let preview=false,db;
+  if(query.get('preview')==='1'){
+    try{db=JSON.parse(sessionStorage.getItem(Loans.previewKey));preview=Loans.valid(db)}catch{}
+  }
+  $('#previewBanner').hidden=!preview;
+  if(!preview){
+    try{db=await Loans.load()}catch{
+      $('#terms').textContent='Не удалось загрузить программы. Укажите свою ставку.';
+      options.forEach(el=>{el.disabled=el.value!=='own'});
+      db={date:'',rates:{own:[12]}};
+    }
+  }
+  let own=fmt.format(db.rates.own[0]),wasOwn=false,minDown=0;
+  function resetProgram(){
+    const initial=!db.date?'own':Object.hasOwn(Loans.names,query.get('program'))?query.get('program'):'family';
+    options.find(el=>el.value===initial).checked=true;
+    kids.value='2';kind.value='flat';wasOwn=false;own=fmt.format(db.rates.own[0]);
+  }
+  resetProgram();
+  function program(){
+    const id=options.find(el=>el.checked).value,family=id==='family',auto=id!=='own';
+    const [price,down,years]=inputs.map(read),key=family?'f'+kids.value:id;
+    familyBox.hidden=!family;
+    const [normal,limit,min]=db.rates[key];
+    let rate=normal,msg='',text=Loans.conditions[id];
+    let note='';
+    if(family){
+      const exception=kind.value==='house'||kind.value==='special'||down>=price*.5;
+      if(kind.value==='other'){
+        msg='Уточните доступность программы в банке. Для расчета выберите свою ставку.';
+        text='Для вторичного жилья нужны дополнительные основания и проверка населенного пункта.';
+      }else if(exception){
+        rate=db.rates.special[0];
+        text='Расчет для особых условий в Краснодарском крае. '+(kind.value==='special'?'В семье есть ребенок с инвалидностью до 18 лет.':kind.value==='house'?'Строительство частного дома при наличии ребенка до 7 лет.':'Взнос от 50%, есть ребенок до 7 лет. Подтвердите минимальный взнос у банка.')+' Лимит показан по числу детей, уточните его в банке.';
+        if(normal<rate)text+=' Сравните с обычными условиями для многодетных семей.';
+      }
+      if(years>15)note='Для срока свыше 15 лет показан верхний сценарий. С 16-го года берется меньшая из двух ставок, начальная плюс 4 п. п. или будущая ключевая плюс 3 п. п.';
+    }
+    const header=$('#terms'),enough=$('#enough');
+    enough.hidden=true;
+    if(auto){
+      minDown=Math.max(Math.ceil(price*min/100),price-Math.round(limit*1e6));
+      if(!msg&&price>=100000&&price>down&&down<minDown){
+        msg='Для этой программы увеличьте взнос минимум до '+money(minDown)+' или уменьшите цену объекта.';
+        enough.textContent='Взнос '+money(minDown);enough.hidden=false;
+      }
+      if(!msg&&((id==='rural'&&years>25)||(id==='east'&&years>20)))msg='Сократите срок до '+(id==='east'?20:25)+' лет.';
+      if(wasOwn)own=inputs[3].value;
+      inputs[3].value=kind.value==='other'&&family?'':fmt.format(rate);
+      header.textContent=family&&kind.value==='other'?'Нужна проверка банка':fmt.format(rate)+'% годовых · до '+fmt.format(limit)+' млн ₽ · взнос от '+fmt.format(min)+'%';
+    }else{
+      if(!wasOwn)inputs[3].value=own;
+      if(db.date)header.textContent='Индивидуальные условия';
+    }
+    wasOwn=!auto;
+    inputs[3].readOnly=auto;ranges[3].disabled=auto;
+    fields[3].classList.toggle('automatic',auto);
+    $('#eligibility').textContent=text+(db.date?' Условия на '+db.date.split('-').reverse().join('.')+'.':'');
+    $('#rules').hidden=!auto;
+    if(auto)$('#rules').href=Loans.sources[id];
+    $('#forecast').textContent=note;
+    return {msg,family,name:Loans.names[id]+(family?' ('+kids.options[kids.selectedIndex].text.toLowerCase()+')':'')};
+  }
+  for(const el of [...options,kind,kids])el.onchange=render;
+  $('#enough').onclick=()=>{inputs[1].value=fmt.format(minDown);render()};
+
   function compare(valid){
     keep.disabled=!valid&&!saved;
     diff.hidden=!saved;
     if(!saved)return;
-    const desc=c=>fmt.format(c.rate)+'% · '+c.years+' г. · '+money(c.principal);
+    const desc=c=>c.name+' · '+fmt.format(c.rate)+'% · '+c.years+' г. · '+money(c.principal);
     diff.innerHTML='<strong>Первый вариант</strong><p>'+desc(saved)+'</p><p>'+money(saved.monthly)+' в месяц</p>';
     if(!valid)return;
     const delta=(key,value)=>key+': '+(Math.round(value)>0?'+':'')+money(value);
     const a=calc,b=saved;
-    diff.innerHTML+='<strong>Текущий вариант</strong><p>'+desc(a)+'</p><p>'+money(a.monthly)+' в месяц</p><hr><p>'+delta('В месяц',a.monthly-b.monthly)+'</p><p>'+delta('На старте',a.initial-b.initial)+'</p><p>'+delta('По процентам',a.monthly*a.n-a.principal-b.monthly*b.n+b.principal)+'</p>';
+    diff.innerHTML+='<strong>Текущий вариант</strong><p>'+desc(a)+'</p><p>'+money(a.monthly)+' в месяц</p><hr><p>'+delta('В месяц',a.monthly-b.monthly)+'</p><p>'+delta('На старте',a.initial-b.initial)+'</p><p>'+delta('По процентам',a.total-a.principal-b.total+b.principal)+'</p>';
   }
   keep.onclick=()=>{
     saved=saved?null:{...calc};
@@ -114,6 +182,7 @@ function calculator(){
   };
 
   function render(){
+    const pr=program();
     const [price,down,years,rate]=inputs.map(read),extra=extras.reduce((s,e)=>s+read(e),0);
     const principal=price-down,n=years*12,r=rate/1200;
     ranges[0].max=Math.max(50000000,price);
@@ -125,15 +194,20 @@ function calculator(){
     });
     $('#pct').textContent=price>0&&down<=price?fmt.format(100*down/price)+'%':'–';
     $('#unit').textContent=years===1||years===21||years===31?'год':years%10>=2&&years%10<=4&&Math.floor(years/10)!==1?'года':'лет';
-    const msg=inputs.some(el=>!el.value.trim()||!Number.isFinite(read(el)))?'Заполните все поля расчета.':
+    const msg=pr.msg|| (inputs.some(el=>!el.value.trim()||!Number.isFinite(read(el)))?'Заполните все поля расчета.':
       price<100000||price>999999999?'Укажите стоимость от 100 000 до 999 999 999 ₽.':
       down>=price?'Первоначальный взнос должен быть меньше стоимости жилья.':
-      years<1||years>40?'Укажите срок от 1 до 40 лет.':rate>100?'Укажите ставку от 0 до 100%.':'';
+      years<1||years>40?'Укажите срок от 1 до 40 лет.':rate>100?'Укажите ставку от 0 до 100%.':'');
     $('#error').textContent=msg;
     $('#discuss').disabled=$('#schedule').disabled=!!msg;
-    const monthly=r?principal*r/-Math.expm1(-n*Math.log1p(r)):principal/n;
-    const total=monthly*n,initial=down+extra;
-    calc={price,down,years,rate,principal,monthly,initial,n,r};
+    const {monthly,total,rows:paymentRows,second}=msg?{}:Loans.plan(principal,rate,n,pr.family);
+    const initial=down+extra;
+    calc={price,down,years,rate,principal,monthly,initial,n,r,total,second,name:pr.name};
+    rows=paymentRows;
+    $('#second').hidden=!second;
+    $('#second').textContent=second?'С 16-го года до '+money(second)+' в месяц при '+fmt.format(rate+4)+'%':'';
+    $('#estimate>span').textContent=second?'В месяц первые 15 лет':'Ежемесячный платеж';
+    if(msg)$('#forecast').textContent='';
     $('.floating-pay strong').textContent=msg?'Проверьте поля':money(monthly);
     $('.floating-pay').href=msg?'#error':'#estimate';
     compare(!msg);
@@ -156,22 +230,15 @@ function calculator(){
     el.onfocus=()=>el.select();
   });
   ranges.forEach((el,i)=>el.oninput=()=>{inputs[i].value=fmt.format(+el.value);render()});
-  $('#reset').onclick=()=>{if(saved)keep.click();[...inputs,...extras].forEach(e=>e.value=e.defaultValue);$('.costs').open=false;render()};
+  $('#reset').onclick=()=>{if(saved)keep.click();[...inputs,...extras].forEach(e=>e.value=e.defaultValue);$('.costs').open=false;resetProgram();render()};
   $('#discuss').onclick=()=>{
     const c=calc;
-    consult('Расчет ипотеки','Стоимость жилья '+money(c.price)+', взнос '+money(c.down)+', срок '+c.years+' '+$('#unit').textContent+', ставка '+fmt.format(c.rate)+'%. Платеж '+money(c.monthly)+' в месяц. С учетом взноса и расходов на старте нужно '+money(c.initial)+'.');
+    consult('Расчет ипотеки',c.name+'. Стоимость жилья '+money(c.price)+', взнос '+money(c.down)+', срок '+c.years+' '+$('#unit').textContent+', ставка '+fmt.format(c.rate)+'%. Платеж '+money(c.monthly)+' в месяц.'+(c.second?' С 16-го года до '+money(c.second)+' в месяц.':'')+' С учетом взноса и расходов на старте нужно '+money(c.initial)+'.');
   };
   $('#schedule').onclick=()=>{
     const {principal,n,r,monthly,rate}=calc;
-    let balance=principal;
-    rows=[];
-    for(let i=1;i<=n;i++){
-      const interest=r*balance,body=i===n?balance:monthly-interest;
-      balance-=body;
-      rows.push([i,interest+body,interest,body,balance]);
-    }
     $('tbody').innerHTML=rows.map(row=>'<tr>'+row.map(x=>'<td>'+fmt.format(Math.round(x))+'</td>').join('')+'</tr>').join('');
-    $('#loanInfo').textContent=money(principal)+' · '+fmt.format(rate)+'% годовых · '+n+' мес.';
+    $('#loanInfo').textContent=money(principal)+' · '+fmt.format(rate)+'% годовых · '+n+' мес.'+(calc.second?' · с 16-го года до '+fmt.format(rate+4)+'%':'');
     $('#payments').showModal();$('.table').scrollTop=0;
   };
   $('#csv').onclick=()=>{
