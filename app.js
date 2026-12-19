@@ -30,50 +30,60 @@ $('#copy').onclick=async()=>{
   catch{getSelection().selectAllChildren($('#quote'));$('#copy').textContent='Скопируйте выделенный текст'}
 };
 function story(){
-  const v=$('#film'),toggle=$('#play'),scenes=all('.scene'),poster=$('.poster');
+  const v=$('#film'),scenes=all('.scene'),poster=$('.poster');
   const media=matchMedia('(prefers-reduced-motion: reduce)');
-  let index=0,auto=!media.matches&&!navigator.connection?.saveData,visible=true,frame=0,failed=false;
+  const frames=['hero','room','villa'];
+  let index=0,visible=true,fallback=false,timer,watchdog,freeze=false;
   function show(i){
     if(i===index)return;
     index=i;
     scenes.forEach((s,j)=>{s.classList.toggle('active',i===j);s.setAttribute('aria-hidden',i!==j)});
-    $('#num').textContent='0'+(i+1);
-    poster.src='assets/'+['hero','room','villa'][i]+'.webp';
+    poster.src='assets/'+frames[i]+'.webp';
   }
-  function sync(){
-    const t=v.currentTime;
-    show(Math.min(2,Math.floor(t/8)));
-    $('.track i').style.transform='scaleX('+Math.min(1,Math.max(.015,(t%8)/8))+')';
-  }
-  function tick(){sync();if(!v.paused)frame=requestAnimationFrame(tick)}
-  function playing(on){
-    toggle.classList.toggle('playing',on);
-    toggle.setAttribute('aria-label',on?'Приостановить видео':'Воспроизвести видео');
+  function allowed(){return !media.matches&&visible&&!document.hidden&&!$('dialog[open]')&&!freeze}
+  function slides(){
+    if(!allowed()||fallback)return;
+    fallback=true;
+    v.classList.remove('ready');
+    v.pause();
+    clearTimeout(watchdog);
+    frames.forEach(f=>{const img=new Image();img.src='assets/'+f+'.webp'});
+    timer=setInterval(()=>show((index+1)%3),8000);
   }
   function update(){
-    if(!auto||!visible||document.hidden||$('dialog[open]')){v.pause();return}
-    if(!v.getAttribute('src')){v.muted=true;v.src='assets/story.mp4';if(index)v.currentTime=index*8+.55}
-    v.play().catch(e=>{if(e.name!=='AbortError'){auto=false;playing(false)}});
+    clearTimeout(watchdog);
+    clearInterval(timer);
+    fallback=false;
+    if(!allowed()){
+      v.pause();
+      if(media.matches){show(0);v.classList.remove('ready')}
+      return;
+    }
+    if(v.error||navigator.connection?.saveData){slides();return}
+    v.muted=true;
+    if(!v.getAttribute('src'))v.src='assets/story.mp4';
+    if(v.paused){
+      watchdog=setTimeout(slides,5000);
+      v.play().catch(e=>{if(e.name!=='AbortError')slides()});
+    }
   }
-  v.onplaying=()=>{v.classList.add('ready');playing(true);cancelAnimationFrame(frame);tick()};
-  v.onpause=()=>{cancelAnimationFrame(frame);playing(false)};
-  v.onseeked=sync;
-  v.onerror=()=>{failed=true;v.classList.remove('ready');toggle.hidden=true;toggle.style.display='none';auto=false};
-  toggle.onclick=()=>{auto=v.paused;update()};
-  function jump(delta){
-    const i=(index+delta+3)%3;
-    show(i);
-    if(v.getAttribute('src')&&!failed)v.currentTime=8*i+.55;
-  }
-  $('#prev').onclick=()=>jump(-1);$('#next').onclick=()=>jump(1);
-  let start;
-  $('.story').addEventListener('touchstart',e=>start=e.touches[0],{passive:true});
-  $('.story').addEventListener('touchend',e=>{if(!start)return;const t=e.changedTouches[0],dx=t.clientX-start.clientX;if(Math.abs(dx)>60&&Math.abs(t.clientY-start.clientY)<40)jump(dx<0?1:-1)},{passive:true});
+  v.onplaying=()=>{
+    if(!allowed()||fallback){v.pause();return}
+    clearTimeout(watchdog);
+    v.classList.add('ready');
+  };
+  v.ontimeupdate=()=>{if(!fallback&&allowed())show(Math.min(2,Math.floor(v.currentTime/8)))};
+  v.onerror=slides;
+  v.onwaiting=()=>{clearTimeout(watchdog);watchdog=setTimeout(slides,4500)};
   document.addEventListener('visibilitychange',update);
-  media.addEventListener('change',()=>{auto=!media.matches;update()});
-  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;update()}).observe($('.hero'));
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&visible&&!$('dialog[open]')&&!menu.classList.contains('show')&&e.target===document.body){freeze=!freeze;update()}
+  });
+  media.addEventListener('change',update);
+  new IntersectionObserver(([entry])=>{if(visible!==entry.isIntersecting){visible=entry.isIntersecting;update()}}).observe($('.hero'));
   const dialogs=new MutationObserver(update);
   all('dialog').forEach(el=>dialogs.observe(el,{attributes:true,attributeFilter:['open']}));
+  update();
 }
 if($('#film'))story();
 
