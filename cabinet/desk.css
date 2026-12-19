@@ -123,9 +123,14 @@ header a.back{color:#f6f5f0} #choices .choice:first-child{background-image:linea
 .auth .user h2{font-size:clamp(18px,2.1vw,24px)}
 .auth small{color:var(--sub)}
 .auth p,.auth button{margin:0}.auth p{font-size:13px}
-.auth #keyLabel{background:#f8f6f1;border-style:dashed;color:#73471d;min-height:53px}
-#keyLabel span{overflow-wrap:anywhere}
-.auth #pin{min-height:50px}
+#credentials:not([hidden]){display:grid;gap:12px}
+#credentials label{color:var(--ink);font-weight:600}
+.auth #pin{min-height:56px;font-size:23px;letter-spacing:.3em;text-align:center;padding-left:calc(12px + .3em);font-variant-numeric:tabular-nums}
+.auth #pin::placeholder{font-size:16px;letter-spacing:normal;color:var(--sub)}
+.auth #pin[aria-invalid=true]{border-color:#953a29}
+.auth #unlock{margin-top:5px}
+.auth #loginStatus{min-height:40px}
+.auth .error{color:#953a29}
 @media(max-width:740px){
  .entrance{grid-template-columns:1fr;gap:15px;margin-top:19px;width:min(470px,91%)}
  .portal{min-height:auto;padding:21px 22px 26px;background-position:50% 56%}
