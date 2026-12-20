@@ -91,7 +91,15 @@ async function calculator(){
   const fields=all('.field'), extras=all('.extra'),inputs=fields.map(f=>f.querySelector('input')),ranges=all('input[type=range]');
   const fmt=new Intl.NumberFormat('ru-RU',{maximumFractionDigits:2});
   const money=n=>fmt.format(Math.round(n))+' ₽';
-  const read=el=>Number(el.value.replace(/\s/g,'').replace(',','.'));
+  function read(el){
+    const value=el.value.trim().replace(/[\u00A0\u202F]/g,' ');
+    if(el.id==='years')return /^\d{1,2}$/.test(value)?Number(value):NaN;
+    if(el.id==='rate')return /^\d{1,3}([.,]\d{1,2})?$/.test(value)?Number(value.replace(',','.')):NaN;
+    if(!value&&extras.includes(el))return 0;
+    const m=value.match(/^(\d{1,9}|\d{1,3}(?: \d{3}){1,2}|\d{1,3}(?:\.\d{3}){2}|\d{1,3}(?:\.\d{3}){1,2}(?=,))([,.]\d{1,2})?(?:\s*₽)?$/);
+    if(!m||(m[1].includes('.')&&m[2]?.startsWith('.')))return NaN;
+    return (Number(m[1].replace(/[ .]/g,''))*100+Number((m[2]?.slice(1)||'').padEnd(2,'0')))/100;
+  }
   let calc,rows;
   let saved=null;
   const keep=$('#keep'),diff=$('#diff');
@@ -184,17 +192,18 @@ async function calculator(){
   function render(){
     const pr=program();
     const [price,down,years,rate]=inputs.map(read),extra=extras.reduce((s,e)=>s+read(e),0);
-    const principal=price-down,n=years*12,r=rate/1200;
-    ranges[0].max=Math.max(50000000,price);
-    ranges[1].max=Math.max(price,1);
+    const principal=(Math.round(price*100)-Math.round(down*100))/100,n=years*12,r=rate/1200;
+    ranges[0].max=Math.max(50000000,price||0);
+    ranges[1].max=Math.max(price||0,1);
     ranges[3].max=Math.max(rate||0,40);
     ranges.forEach((el,i)=>{
-      el.value=read(inputs[i]);
+      el.value=read(inputs[i])||0;
       el.style.setProperty('--fill',100*(el.value-el.min)/(el.max-el.min)+'%');
     });
     $('#pct').textContent=price>0&&down<=price?fmt.format(100*down/price)+'%':'–';
     $('#unit').textContent=years===1||years===21||years===31?'год':years%10>=2&&years%10<=4&&Math.floor(years/10)!==1?'года':'лет';
-    const msg=pr.msg|| (inputs.some(el=>!el.value.trim()||!Number.isFinite(read(el)))?'Заполните все поля расчета.':
+    const msg=pr.msg|| (inputs.some(el=>!el.value.trim())?'Заполните все поля расчета.':
+      [...inputs,...extras].some(el=>!Number.isFinite(read(el)))?'Проверьте числа. Пример цены 8 000 000,55. Срок укажите в целых годах.':
       price<100000||price>999999999?'Укажите стоимость от 100 000 до 999 999 999 ₽.':
       down>=price?'Первоначальный взнос должен быть меньше стоимости жилья.':
       years<1||years>40?'Укажите срок от 1 до 40 лет.':rate>100?'Укажите ставку от 0 до 100%.':'');
@@ -212,22 +221,25 @@ async function calculator(){
     $('.floating-pay').href=msg?'#error':'#estimate';
     compare(!msg);
     Object.entries({monthly,principal,interest:total-principal,total,initial}).forEach(([id,value])=>{
-      $('#'+id).textContent=msg?'–':money(value);
+      $('#'+id).textContent=msg?'–':(['principal','initial'].includes(id)?fmt.format(value)+' ₽':money(value));
     });
   }
   [...inputs,...extras].forEach(el=>{
-    el.oninput=()=>{
-      if(el.id==='rate'){
-        const [whole,...parts]=el.value.replace(/[^\d.,]/g,'').split(/[.,]/);
-        el.value=whole+(parts.length?','+parts.join('').slice(0,2):'');
-      }else{
-        const digits=el.value.replace(/\D/g,'').slice(0,9);
-        el.value=digits?fmt.format(Number(digits)):'';
-      }
+    // Validate the entire paste before formatting it. Native maxlength truncates
+    // prices with kopecks, or even the first two digits of an invalid term.
+    el.removeAttribute('maxlength');
+    if(el.id!=='years')el.inputMode='decimal';
+    el.oninput=render;
+    el.onblur=()=>{
+      const v=read(el);
+      if(Number.isFinite(v))el.value=fmt.format(v);
       render();
     };
-    el.onblur=()=>{if(extras.includes(el)&&!el.value)el.value='0';if(el.id==='rate'&&el.value&&isFinite(read(el)))el.value=fmt.format(read(el));render()};
-    el.onfocus=()=>el.select();
+    el.onfocus=()=>{
+      const v=read(el);
+      if(Number.isFinite(v)&&!el.readOnly)el.value=String(v).replace('.',',');
+      el.select();
+    };
   });
   ranges.forEach((el,i)=>el.oninput=()=>{inputs[i].value=fmt.format(+el.value);render()});
   $('#reset').onclick=()=>{if(saved)keep.click();[...inputs,...extras].forEach(e=>e.value=e.defaultValue);$('.costs').open=false;resetProgram();render()};
@@ -237,7 +249,7 @@ async function calculator(){
   };
   $('#schedule').onclick=()=>{
     const {principal,n,r,monthly,rate}=calc;
-    $('tbody').innerHTML=rows.map(row=>'<tr>'+row.map(x=>'<td>'+fmt.format(Math.round(x))+'</td>').join('')+'</tr>').join('');
+    $('tbody').innerHTML=rows.map(row=>'<tr>'+row.map(x=>'<td>'+fmt.format(x)+'</td>').join('')+'</tr>').join('');
     $('#loanInfo').textContent=money(principal)+' · '+fmt.format(rate)+'% годовых · '+n+' мес.'+(calc.second?' · с 16-го года до '+fmt.format(rate+4)+'%':'');
     $('#payments').showModal();$('.table').scrollTop=0;
   };

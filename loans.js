@@ -19,8 +19,12 @@ const Loans=(()=>{
   const rows=[];
   for(let i=1;i<=n;i++){
    if(family&&i===181){r=(rate+4)/1200;due=payment(rest,rate+4,n-180)}
-   const interest=r*rest,body=i===n?rest:due-interest;
-   rest-=body;rows.push([i,interest+body,interest,body,rest]);total+=interest+body;
+   // Recompute the balance from the remaining instalments. Repeated subtraction
+   // of tiny principal payments can compound rounding errors over long terms.
+   const remaining=n-i;
+   const balance=r?due*(-Math.expm1(-remaining*Math.log1p(r)))/r:due*remaining;
+   const next=Math.min(rest,balance),body=rest-next;
+   rows.push([i,due,r*rest,body,next]);rest=next;total+=due;
   }
   return {monthly,total,rows,second:rows[180]&&family?due:0};
  }
