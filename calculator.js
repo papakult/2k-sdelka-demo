@@ -19,82 +19,91 @@
  const query=new URLSearchParams(location.search);
  let cfg,preview=false,mode='loan',firm='',demo=null,byPercent=false,perMetre=false,minDown;
  let current,baseQuote,own='',lastAuto=true,promoRate='16',drawRate='16';
- const locationName=()=>el('city').selectedOptions[0].textContent;
  const isParts=()=>mode==='parts';
- const company=()=>firm==='other'?val('manual').trim():firm;
- const title=()=>[locationName(),company(),firm&&val('project').trim()].filter(Boolean).join(' · ');
+ let permitted=[],syncing=false,presetUsed=false;
+ const selected=()=>permitted.find(o=>o.id===firm);
+ const example=()=>{const item=selected();return item&&Examples.find(e=>e.company===item.name&&e.city===item.city)};
+ function title(){
+  const item=selected();
+  if(!item)return 'Расчет покупки';
+  return [item.name,item.location,firm!=='tea'&&val('project').trim()].filter(Boolean).join(' · ');
+ }
  const visiblePay=c=>c.mode==='parts'||c.monthly<100?money(c.monthly):rounded(c.monthly);
  const familyKinds={flat:'новостройка',special:'особые условия',house:'строительство дома',other:'другие условия'};
- function resetFirm(name=''){
-  firm=name;demo=null;
-  el('manual').value='';el('project').value='';
+ function resetFirm(id){
+  const item=permitted.find(o=>o.id===id)||permitted[0];
+  firm=item?.id||'';demo=null;presetUsed=false;
+  el('project').value='';
   const list=el('complexes');list.replaceChildren();
-  for(const name of Projects[val('city')][firm]||[])list.append(new Option(name,name));
-  $('#pickBuilder span').textContent=firm==='other'?'Свой вариант':firm||'Застройщик';
-  show('siteLine',!!firm);show('customBox',firm==='other');
+  for(const name of (item&&Projects[item.city][item.name])||[])list.append(new Option(name,name));
+  show('offerPlace',!!item);show('siteLine',!!item&&firm!=='tea');
+  show('singleOffer',permitted.length===1);show('chooseOffer',permitted.length>1);
+  put('offerName',item?.name||'');put('offerLocation',item?.location||'');
+  el('offerPick').value=firm;
+  show('offerNote',firm==='tea');
+  put('offerNote',firm==='tea'?'Цена и условия для примера. Укажите суммы из предложения по вашей квартире.':'');
  }
- function firms(){
-  const list=el('builderList'),city=val('city'),names=Companies[city];
-  const clean=s=>s.toLowerCase().replace(/ё/g,'е').replace(/[^а-яa-z0-9]/g,'');
-  const q=clean(val('findFirm')),aliases={'AVA Group':'ава','DOGMA':'догма','ИНСИТИ':'incity','ССК':'спецстройкубань','ЮгСтройИнвест':'юси','ТОЧНО':'tochno','Неометрия':'neometria','СК Семья':'семья'};
-  const matches=names.filter(v=>clean(v+' '+(aliases[v]||'')).includes(q));
-  const rank=v=>Examples.some(e=>e.company===v&&e.city===city)?2:Projects[city][v]?1:0;
-  matches.sort((a,b)=>rank(b)-rank(a)||a.localeCompare(b,'ru'));
-  list.replaceChildren();list.scrollTop=0;
-  function add(value,label,extra=''){
-   const b=node('button',list,label);if(extra)node('small',b,extra);
-   b.onclick=()=>{
-    if(value!==firm){discardPreset();resetFirm(value)}
-    el('builders').close();refresh();
-    if(value==='other')el('manual').focus();
-   };
+ function initialFirm(){
+  return permitted.find(o=>o.id===query.get('offer'))?.id||
+   permitted.find(o=>o.city===query.get('city'))?.id||permitted[0]?.id;
+ }
+ function configure(state,initial){
+  const items=Offers.items.filter(o=>state?.enabled.includes(o.id));
+  if(!initial&&items.map(o=>o.id).join()===permitted.map(o=>o.id).join())return;
+  permitted=items;
+  const select=el('offerPick');
+  select.replaceChildren(...items.map(o=>new Option(o.name+' · '+o.location,o.id)));
+  if(initial)return;
+  el('examples').close();el('sampleList').replaceChildren();
+  const previous=firm,active=id=>items.some(o=>o.id===id);
+  const removed=baseQuote&&!active(baseQuote.state.firm);
+  if(removed){
+   baseQuote=null;put('keep','Сравнить два варианта');
   }
-  if(!q)add('','Без застройщика');
-  add('other','Ввести свое название');
-  for(const name of matches)add(name,name,rank(name)===2?'Есть пример':'');
-  const note=el('directory');note.replaceChildren();
-  note.append('Подсказки из ');link(note,'каталога', 'https://www.pervichki.ru/city/'+(city==='so'?'sochi':'krasnodar')+'/karta/zastroyshchiki/');
-  note.append(' и открытых источников. В списке есть завершенные проекты. Партнерство и доступность квартир не подтверждены.');
+  if(!active(firm)){
+   discardPreset();resetFirm(initialFirm());
+   put('offerNote','Список обновился. Проверьте условия расчета.');show('offerNote',true);
+  }else{
+   select.value=firm;
+   show('singleOffer',items.length===1);show('chooseOffer',items.length>1);
+  }
+  if(removed||!active(previous)){
+   el('sendQuote').close();el('payments').close();
+   if(!el('copybox').hidden)el('consult').close();
+   el('message').value='';put('quote','');
+  }
+  refresh();
  }
- function fitPicker(){
-  const view=window.visualViewport,d=el('builders');
-  if(!d.open||!view||view.scale!==1)return;
-  const mobile=matchMedia('(max-width:740px)').matches;
-  d.classList.toggle('compactList',mobile&&view.height<555);
-  d.style.maxHeight=mobile?Math.floor(view.height*.92)+'px':'';
-  d.style.top=mobile?view.offsetTop+Math.round(view.height*.04)+'px':'';
-  d.style.marginBlock=mobile?'0':'';
+ async function sync(){
+  if(syncing||document.hidden)return;
+  syncing=true;
+  try{configure(await Offers.read(4500),false)}catch{/* keep the last verified list in this page */}
+  finally{syncing=false}
  }
- window.visualViewport?.addEventListener('resize',fitPicker);
- window.visualViewport?.addEventListener('scroll',fitPicker);
- el('pickBuilder').onclick=()=>{
-  put('pickTitle',locationName());el('findFirm').value='';firms();el('builders').showModal();fitPicker();el('findFirm').focus();
- };
- el('findFirm').oninput=firms;
  // When the project changes, do not silently carry a developer's example to a different offer.
  function discardPreset(){
-  if(!demo)return;
+  if(!presetUsed)return;
   el('adjust').value='none';set('fee',0);
   el('stylePay').value='equal';el('step').value='1';set('months',24);
   byPercent=false;set('down',Purchase.portion(read('price'),30));
-  demo=null;
+  demo=null;presetUsed=false;
  }
  function applyExample(e){
+  if(e!==example())return;
   setMode('parts');
-  resetFirm(e.company);el('project').value=e.project||'';
+  resetFirm(firm);el('project').value=e.project||'';
   el('stylePay').value=e.style||'equal';el('step').value='1';el('adjust').value=e.markup?'plus':'none';
   byPercent=true;
   for(const [k,v] of Object.entries({downPct:e.pct,fee:e.markup||0,months:e.months,delay:e.delay||3,nextPct:e.nextPct||20,
     first:e.first??50000,change:e.change||6,later:e.later||100000}))set(k,v);
-  demo=e;el('examples').close();refresh();
+  demo=e;presetUsed=true;el('examples').close();refresh();
  }
  el('showExamples').onclick=()=>{
   const box=el('sampleList');box.replaceChildren();
-  for(const e of Examples.filter(e=>e.city===val('city')).sort((a,b)=>Number(b.company===firm)-Number(a.company===firm))){
-   const row=node('section',box,'');node('strong',row,e.company+(e.project?' · '+e.project:''));
-   node('div',row,e.caption);node('p',row,e.note);
-   node('button',row,'Применить пример').onclick=()=>applyExample(e);link(row,'Источник',e.url);
-  }
+  const e=example();if(!e)return;
+  const row=node('section',box,'');node('strong',row,e.company+(e.project?' · '+e.project:''));
+  node('div',row,e.caption);node('p',row,e.note);
+  node('button',row,'Применить пример').onclick=()=>applyExample(e);link(row,'Источник',e.url);
   el('examples').showModal();
  };
  function setMode(next){
@@ -106,19 +115,20 @@
   if(next==='promo')rateInput.value=promoRate;
   if(next==='tranche')rateInput.value=drawRate;
   if(next==='loan')lastAuto=true;
-  if(demo){el('adjust').value='none';set('fee',0)}
+  if(presetUsed)discardPreset();
   mode=next;demo=null;
  }
  all('[data-mode]').forEach(b=>b.onclick=()=>{setMode(b.dataset.mode);refresh()});
  function setup(){
   const loan=mode==='loan',promo=mode==='promo',parts=isParts(),tranche=mode==='tranche';
   for(const b of all('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
-  show('programs',loan);show('exampleLine',parts||Examples.some(e=>e.city===val('city')&&e.company===firm));show('stage',tranche||promo);show('parts',parts);
+  show('programs',loan);show('exampleLine',!!example());show('stage',tranche||promo);show('parts',parts);
   fields[2].hidden=fields[3].hidden=parts;
   $('label[for=rate]').textContent=promo?'Ставка после акции':'Годовая ставка';
   show('drawBox',tranche);show('onlyBox',tranche);show('earlyBox',promo);
   put('stageInfo',promo?'Платеж пересчитается по новой ставке на остаток долга и срока. Обе ставки указаны для примера.':'Банк выдает остаток после первого периода. Срок общий. Без галочки первый платеж рассчитан на весь срок кредита. Введите ставку банка.');
-  put('showExamples','Примеры рассрочки · '+locationName());
+  put('showExamples','Пример рассрочки');
+  if(!demo)put('applied','');
   show('applied',!!demo);
   if(demo){
    put('applied',demo.note+' ');link(el('applied'),'Источник',demo.url);
@@ -319,13 +329,13 @@
     baseQuote?'Первый вариант\n'+summary(baseQuote):'',(baseQuote?'Текущий вариант\n':'')+summary(current),
     'Сверьте условия с банком и застройщиком. Не оферта.'].filter(Boolean).join('\n\n');
  const formItems=all('#mortgage .fields input:not([type=range]),#mortgage .fields select');
- const numberFields=formItems.filter(x=>x.tagName==='INPUT'&&x.type==='text'&&!['project','manual'].includes(x.id));
+ const numberFields=formItems.filter(x=>x.tagName==='INPUT'&&x.type==='text'&&x.id!=='project');
  function snapshot(){
-  return {mode,firm,demo,perMetre,byPercent,own,promoRate,drawRate,lastAuto,values:formItems.map(i=>['checkbox','radio'].includes(i.type)?i.checked:i.value)};
+  return {mode,firm,demo,presetUsed,perMetre,byPercent,own,promoRate,drawRate,lastAuto,values:formItems.map(i=>['checkbox','radio'].includes(i.type)?i.checked:i.value)};
  }
  function restore(s){
-  el('city').value=s.values[formItems.indexOf(el('city'))];resetFirm(s.firm);
-  ({mode,demo,byPercent,perMetre,own,promoRate,drawRate,lastAuto}=s);
+  resetFirm(s.firm);
+  ({mode,demo,presetUsed,byPercent,perMetre,own,promoRate,drawRate,lastAuto}=s);
   formItems.forEach((input,i)=>{
    if(['checkbox','radio'].includes(input.type))input.checked=s.values[i];
    else input.value=s.values[i];
@@ -337,11 +347,10 @@
    else if(x.type==='checkbox'||x.type==='radio')x.checked=x.defaultChecked;
    else x.value=x.defaultValue;
   });
-  mode='loan';perMetre=byPercent=false;lastAuto=true;resetFirm();
+  mode='loan';perMetre=byPercent=false;lastAuto=true;resetFirm(initialFirm());
   drawRate=promoRate='16';own=num(cfg.rates.own[0]);
   el('children').value='2';$('.costs').open=false;
   choose(!cfg.date?'own':Object.hasOwn(Loans.names,query.get('program'))?query.get('program'):'family');
-  if(query.get('city')==='kr')el('city').value='kr';
   if(Object.hasOwn(Purchase.modes,query.get('mode')))setMode(query.get('mode'));
   baseQuote=null;put('keep','Сравнить два варианта');refresh();
  }
@@ -357,9 +366,9 @@
  }
  function update(input){
   if(input===priceInput)perMetre=false;
-  if(input.name==='program'||input===el('city'))el('okArea').checked=false;
+  if(input.name==='program'||input===el('offerPick'))el('okArea').checked=false;
   if(input===downInput)byPercent=false;
-  if(input===el('city')){discardPreset();resetFirm()}
+  if(input===el('offerPick')){discardPreset();resetFirm(val('offerPick'))}
   if(!['price','area','sqmRate','capital'].includes(input.id)&&!input.classList.contains('extra'))removeExample();
   refresh();
  }
@@ -457,6 +466,7 @@
  };
  el('mortgage').inert=true;
  put('paymentTitle','Загружаю условия');
+ const visibility=Offers.read(3200).catch(()=>null);
  if(query.get('preview')==='1'){
   try{cfg=JSON.parse(sessionStorage.getItem(Loans.previewKey));preview=Loans.valid(cfg)}catch{}
  }
@@ -467,5 +477,13 @@
    options.forEach(o=>o.disabled=o.value!=='own');cfg={date:'',rates:{own:[12]}};
   }finally{clearTimeout(timer)}
  }
+ const state=await visibility;configure(state,true);
  reset();el('mortgage').inert=false;
+ if(!state){
+  put('offerNote','Список ЖК пока недоступен. Можно сделать общий расчет.');show('offerNote',true);
+  setTimeout(sync,5000);
+ }
+ document.addEventListener('visibilitychange',sync);
+ window.addEventListener('pageshow',e=>{if(e.persisted)sync()});
+ setInterval(sync,45000);
 })();

@@ -12,9 +12,9 @@
 <link rel="preload" href="assets/hero.webp" as="image">
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="style.css?v=3">
-<link rel="stylesheet" href="purchase.css?v=1">
-<script defer src="loans.js?v=5"></script><script defer src="purchase.js?v=1"></script><script defer src="companies.js?v=1"></script>
-<script defer src="app.js?v=5"></script><script defer src="calculator.js?v=1"></script>
+<link rel="stylesheet" href="purchase.css?v=2">
+<script defer src="loans.js?v=5"></script><script defer src="purchase.js?v=1"></script><script defer src="offers.js?v=1"></script><script defer src="companies.js?v=2"></script>
+<script defer src="app.js?v=5"></script><script defer src="calculator.js?v=2"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -37,15 +37,16 @@
 <div class="calc">
 <div class="fields">
 <a class="floating-pay" href="#estimate"><span>В месяц</span><strong></strong><svg><use href="#right"/></svg></a>
-<div class="placeLine">
- <label class="bx" >Город<select id="city"><option value="so">Сочи</option><option value="kr">Краснодар</option></select></label>
- <button id="pickBuilder" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h18M5 21V6l8-3v18m0-12 6 2v10M8 9h1m-1 4h1m-1 4h1"/></svg><span>Застройщик</span><svg><use href="#right"/></svg></button>
+<div class="offerPlace" id="offerPlace" hidden>
+ <div class="offerMark" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 32c10-9 22-10 32-8M5 26c7-6 19-11 31-9M13 35c7-5 16-6 22-5M4 21l8-10 5 5 9-11 10 9"/></svg></div>
+ <div id="singleOffer"><strong id="offerName"></strong><span id="offerLocation"></span></div>
+ <label id="chooseOffer" hidden>ЖК или застройщик<select id="offerPick"></select></label>
 </div>
 <div id="siteLine" hidden>
- <label class="bx" id="customBox" hidden>Застройщик<input id="manual" placeholder="Название компании" maxlength="70"></label>
  <label class="bx">Жилой комплекс<input id="project" list="complexes" placeholder="Выберите или впишите ЖК" maxlength="75" autocomplete="off"></label><datalist id="complexes"></datalist>
 </div>
-<div id="exampleLine" hidden><button id="showExamples" aria-haspopup="dialog">Примеры рассрочки в Сочи</button><p id="applied" hidden></p></div>
+<p id="offerNote" class="note" hidden></p>
+<div id="exampleLine" hidden><button id="showExamples" aria-haspopup="dialog">Пример рассрочки</button><p id="applied" hidden></p></div>
 <div class="field"><label for="price">Цена квартиры</label><div><input id="price" value="10 000 000" inputmode="numeric" autocomplete="off"><span>₽</span></div><input aria-label="Цена квартиры в рублях" type="range" min="100000" max="50000000" step="100000" value="10000000"></div>
 <div class="field"><label for="down">Первый взнос</label><div><input id="down" value="3 000 000" inputmode="numeric" autocomplete="off"><span>₽</span><button id="pct" type="button" aria-label="Изменить взнос в процентах">30%</button></div><input aria-label="Первый взнос в рублях" type="range" min="0" max="10000000" step="10000" value="3000000"></div>
 
@@ -115,11 +116,8 @@
 </div>
 <div class="compare"><button id="keep"><svg><use href="#plus"/></svg>Сравнить два варианта</button><div id="diff" hidden aria-live="polite"></div></div>
 </div></div>
-<dialog id="builders" aria-labelledby="pickTitle"><button class="close" aria-label="Закрыть"><svg><use href="#plus"/></svg></button>
-<h2 id="pickTitle">Застройщики</h2><input type="search" id="findFirm" aria-label="Поиск застройщика" placeholder="Поиск по названию" autocomplete="off">
-<div id="builderList"></div><p class="note" id="directory"></p></dialog>
 <dialog id="examples" aria-labelledby="exampleTitle"><button class="close" aria-label="Закрыть"><svg><use href="#plus"/></svg></button>
-<h2 id="exampleTitle">Примеры рассрочки</h2><p class="note">Выберите пример, чтобы заполнить условия. Базовая цена останется вашей. Примеры по открытым данным на 22.12.2026, без проверки наличия квартир.</p><div id="sampleList"></div></dialog>
+<h2 id="exampleTitle">Пример рассрочки</h2><p class="note">Базовая цена останется вашей. Пример по открытым данным на 22.12.2026. Уточните условия для выбранной квартиры.</p><div id="sampleList"></div></dialog>
 <dialog id="sendQuote" aria-labelledby="copyTitle"><button class="close" aria-label="Закрыть"><svg><use href="#plus"/></svg></button><h2 id="copyTitle">Расчет покупки</h2><textarea id="message" readonly aria-label="Текст для клиента"></textarea><button id="copyText" class="gold">Скопировать текст</button><button id="printDeal">Печать или PDF</button></dialog>
 </section>
 <section class="white"><div class="wrap pad split"><h2>Как сравнить предложения</h2><div><p>Выберите квартиру и способ оплаты. Нажмите "Сравнить два варианта", затем измените условия. Посмотрите, сколько понадобится сразу, какой платеж окажется самым большим и во сколько обойдется покупка за весь срок.</p><p>Если застройщик снижает ставку за счет наценки, укажите исходную цену и наценку отдельно. Если цена в договоре уже учитывает ее, оставьте "Без изменений".</p><a class="under" href="https://www.vtb.ru/articles/kak-rasschityvaetsya-ipoteka/">Формула аннуитетного платежа на сайте ВТБ <svg><use href="#diagonal"/></svg></a></div></div></section><section class="guides wrap pad"><a href="semeynaya-ipoteka.html"><img loading="eager" src="assets/villa.webp" alt=""><span>Семейная ипотека</span><b><svg><use href="#diagonal"/></svg></b></a><a href="vtorichnoe-zhile.html"><img loading="eager" src="assets/room.webp" alt=""><span>Покупка квартиры на вторичном рынке</span><b><svg><use href="#diagonal"/></svg></b></a></section></main>
