@@ -1,0 +1,227 @@
+#mortgage [hidden],#mortgage dialog:not([open]),.printQuote{display:none!important}
+#mortgage .sectionhead{margin-bottom:24px}
+#mortgage .fields{padding:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:21px 18px}
+#mortgage .calc{grid-template-columns:minmax(0,1.17fr) minmax(0,1fr);gap:clamp(30px,4.4vw,86px)}
+.purchaseModes{display:grid;grid-template-columns:repeat(4,1fr);padding:6px;background:#eae7df;border-radius:18px;margin-bottom:32px;gap:4px}
+.purchaseModes button{min-height:58px;border-radius:13px;text-align:left;font-weight:650;padding:8px;line-height:1.3;transition:.22s}
+.purchaseModes svg{color:#895e2e;width:24px;height:24px}
+.purchaseModes button:hover{background:#fff9}
+.purchaseModes [aria-pressed=true],.purchaseModes [aria-pressed=true]:hover{background:var(--ink);color:white}
+.purchaseModes [aria-pressed=true] svg{color:var(--gold)}
+.bx,.tick,.note,#labelProject,#mortgage .hint,.plain,.picks,#directory,.diffRow{font-size:14px;line-height:1.5}
+.bx{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;min-width:0}
+.bx select,.bx>input,.bx>span,#pickBuilder,#findFirm,#message{background:white;border:1px solid var(--line);border-radius:12px;min-width:0;width:100%;max-width:100%;font:600 16px/1.4 Manrope,Arial,sans-serif;color:var(--ink);min-height:50px;padding:11px 13px;text-overflow:ellipsis}
+.bx>span{display:flex;align-items:center;gap:8px}
+.bx>span input{width:0;min-width:0;flex:1;outline:none}
+.bx>span:focus-within,.field>div:focus-within{box-shadow:0 0 0 2px #ae864e}
+.bx i{font-size:14px;font-style:normal;color:var(--muted)}
+.placeLine,.two,#siteLine,.picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:14px 18px}
+.placeLine{grid-template-columns:minmax(138px,1fr) minmax(0,2.1fr);align-items:center}
+.placeLine .bx{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px}
+#pickBuilder{justify-content:space-between;gap:8px;text-align:left}
+#pickBuilder svg:first-child{color:var(--brass)}
+#pickBuilder svg:last-child{height:16px;width:16px}
+#pickBuilder span{margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#siteLine:not(:has(#customBox:not([hidden]))){grid-template-columns:1fr}
+#project,#manual,#mortgage .bx input{scroll-margin-top:100px}
+#pct,.picks button,.plain,#showExamples,#printDeal,.native,#sampleList button{color:#774b19;font-weight:700;border-bottom:1px solid #c5a982;justify-self:start;min-height:38px}
+#pct{background:#f8f1e6;font-size:14px;border:0;border-radius:8px;padding:0 6px;min-height:32px}
+.picks{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;align-items:center;margin-top:-4px}
+.picks button,#showExamples{border:none}
+#metres,#showExamples{text-decoration:underline;text-underline-offset:4px}
+#ratios{display:flex;gap:6px}
+#ratios button{border:1px solid #ded6c8;border-radius:30px;padding:4px 12px;color:var(--ink);font-size:13px}
+#ratios [aria-pressed=true],#ratios button:hover{background:#ede2cd;border-color:#bb995e}
+#downBox,#sqm,#parts,#stage,#combo{align-items:end;border-left:2px solid #bb8e56;padding-left:16px}
+#cashDown{align-self:center}
+#net{display:grid;min-height:50px;justify-content:start}
+#net small,.note,#mortgage .hint,#directory{color:var(--muted)}
+#net b,#dealSum{font-size:18px;overflow-wrap:anywhere}
+#dealSum{font-weight:650;color:var(--brass)}
+#exampleLine{margin-top:-13px;background:#f1eee6;border-radius:12px;padding:5px 14px}
+#applied{font-size:14px;margin:4px 0 10px}
+#applied a,#sampleList a,#directory a{text-decoration:underline;text-underline-offset:3px;color:#795224}
+#mortgage .field>div{margin-top:6px;padding:12px;min-height:58px}
+#mortgage .field input:not([type=range]){font-size:clamp(17px,1.41vw,25px);outline:none}
+#mortgage .field span{font-size:15px}
+#mortgage .field{align-self:end}
+#mortgage .extra,#capital{width:132px;margin-left:auto;text-align:right;min-height:42px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:16px}
+#mortgage .costs{margin:0}
+#programs{margin:2px 0;padding:18px}
+.steps-loan{gap:7px}
+.steps-loan label{padding:8px 12px;font-size:14px;min-height:44px}
+.steps-loan label:has(:focus-visible){outline:2px solid var(--brass)}
+#family{display:grid;grid-template-columns:2fr 3fr}
+#family select{padding-inline:8px}
+#family label{align-self:end}
+#family,#programs .terms-row{margin-top:14px}
+#programs .terms-row{font-size:15px}
+#enough{min-height:40px}
+.two .note,.two .tick{grid-column:1/-1}
+.tick{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px;font-weight:650}
+.tick input{width:21px;height:21px;accent-color:var(--ink);flex:none}
+.receipt{min-width:0}
+@media(min-width:961px) and (min-height:830px){.receipt:not(:has(#diff:not([hidden]))){position:sticky;top:18px}}
+#mortgage .result{padding:clamp(25px,2.5vw,44px);background:linear-gradient(128deg,#213e53,#102538 61%,#0d2132)}
+#labelProject{padding-right:12%;color:#dbcfb6;border-bottom:1px solid #ffffff2b;padding-bottom:14px;margin-bottom:19px;overflow-wrap:anywhere}
+#monthly{font-size:clamp(32px,3.1vw,64px);line-height:1.3;margin:6px 0 13px;overflow-wrap:anywhere;font-variant-numeric:lining-nums}
+#second{font-size:17px}
+#periods>div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:white;font-size:15px;padding:5px 0}
+#periods b{color:var(--gold)}
+#breakdown{display:flex;gap:2px;margin:16px 0 20px;height:6px;border-radius:6px;overflow:hidden}
+#breakdown i{background:#edce9f}
+#breakdown i:nth-child(2){background:#86bfbd}
+#breakdown i:nth-child(3){background:#71869a}
+#estimate dl>div{gap:8px;padding:9px 0;flex-wrap:wrap}
+#estimate dd{margin-left:auto}
+#estimate .allPaid{color:var(--gold);font-weight:700;padding:14px 0}
+#estimate .allPaid dd{color:var(--gold);font-size:19px}
+#estimate .quoteActions{display:flex;align-items:stretch;gap:10px}
+#estimate button{margin-top:14px}
+#estimate .quoteActions button{font-size:14px;min-height:46px;gap:8px;border-radius:12px;text-decoration:none;border:1px solid #ffffff66;flex:auto;width:auto;margin-top:4px}
+.quoteActions button:hover{background:#ffffff1c}
+.quoteActions svg{width:17px}
+#mortgage .compare{margin:14px 0 0}
+#keep{width:100%;min-height:48px}
+#diff{margin:14px 0;padding:16px 20px;overflow-wrap:anywhere}
+.diffRow{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.diffRow span+span{text-align:right;font-weight:650}
+#mortgage dialog{max-height:86dvh;overscroll-behavior:contain}
+#mortgage dialog[open]{display:flex;flex-direction:column;gap:13px}
+#mortgage dialog h2{font-size:clamp(23px,2.4vw,32px);padding-right:32px}
+#mortgage dialog p{margin:4px 0}
+#builderList,#sampleList{min-height:0;overflow:auto;overscroll-behavior:contain}
+#builderList button{display:flex;width:100%;flex-wrap:wrap;justify-content:space-between;text-align:left;min-height:49px;padding:9px 5px;border-bottom:1px solid var(--line);gap:4px}
+#builderList button:hover{background:#ede8de}
+#builderList small{color:#775023}
+#sampleList section{padding:12px 0 19px;border-top:1px solid #ddd6ca}
+#sampleList strong{font:400 23px/1.5 Prata,serif}
+#sampleList p,#sampleList a{font-size:14px}
+#sampleList button{background:var(--ink);border-radius:30px;color:#fff;border:none;min-height:44px;padding:0 14px;margin:9px 13px 0 0;font-size:14px}
+#message{min-height:160px;height:38dvh;resize:vertical;font-weight:500}
+#sendQuote .gold{min-height:46px}
+#quote{white-space:pre-line;max-height:34dvh;overflow:auto;overflow-wrap:anywhere}
+#payments tr.shift{background:#f6eacf;font-weight:650}
+@media(max-width:1110px){
+ #mortgage .calc{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+ .placeLine{grid-template-columns:1fr 1.7fr}
+ .placeLine .bx{display:flex;align-items:stretch;font-size:0;gap:0}
+ #family{grid-template-columns:1fr}
+ .purchaseModes button{font-size:14px}
+}
+@media(max-width:960px){
+ #mortgage .calc{grid-template-columns:1fr;gap:27px}
+ .purchaseModes svg{width:20px}
+ .purchaseModes button{gap:8px}
+ #mortgage .floating-pay{display:flex;position:sticky;top:10px;z-index:3;align-items:center;justify-content:space-between;background:#152e43;color:#fff;padding:11px 15px;border-radius:13px}
+ #mortgage .floating-pay strong{color:var(--gold);margin-left:auto}
+ #mortgage .fields{gap:17px}
+ #family{grid-template-columns:1fr 1.5fr}
+}
+@media(max-width:740px){
+ #mortgage .sectionhead{flex-direction:row;align-items:center;gap:8px;margin-bottom:18px}
+ #mortgage .sectionhead h2{font-size:clamp(24px,6.4vw,35px)}
+ #reset{font-size:0;gap:0;width:44px;height:44px;border:1px solid var(--line);flex:none;border-radius:50%}
+ #reset svg{width:19px}
+ .purchaseModes{grid-template-columns:1fr 1fr;margin-bottom:15px;padding:5px}
+ .purchaseModes button{font-size:clamp(12px,3.5vw,15px);min-height:45px;justify-content:flex-start;padding-left:10px}
+ .purchaseModes svg{width:18px}
+ #mortgage .fields{gap:15px 10px}
+ .placeLine{grid-template-columns:minmax(115px,1fr) minmax(0,1.72fr);gap:8px}
+ .placeLine select,#pickBuilder{padding:10px 8px;gap:5px;min-height:47px}
+ #pickBuilder{font-size:14px}
+ #pickBuilder svg:first-child{display:none}
+ #mortgage .fields>.field:nth-of-type(4),#mortgage .fields>.field:nth-of-type(5){grid-column:1/-1}
+ #mortgage .field:has(#price),#mortgage .field:has(#down){grid-column:1/-1}
+ #mortgage .field>div{padding:9px 12px;min-height:49px}
+ #mortgage .field input:not([type=range]){font-size:19px}
+ #mortgage .field input[type=range]{width:calc(100% - 21px)}
+ #mortgage .field label,.bx{font-size:14px}
+ #mortgage .field input#rate{font-size:17px}
+ .two{gap:13px 10px}
+ #parts,#stage,#combo,#sqm,#downBox{padding-left:11px}
+ #net b,#dealSum{font-size:16px}
+ .picks{gap:2px;margin-top:0}
+ #ratios{gap:4px}
+ #ratios button,#metres{padding:5px 8px;font-size:12px;min-height:40px}
+ #metres{padding-inline:0}
+ #stylePay{font-size:16px}
+ .bx select,.bx>span,.bx>input{padding:10px 8px}
+ #family{grid-template-columns:1fr;margin-top:13px}
+ #programs{padding:12px;border-radius:14px}
+ .steps-loan{display:grid;grid-template-columns:1fr 1fr}
+ .steps-loan label{padding:7px 8px;font-size:13px;gap:6px}
+ .steps-loan label:first-child{grid-column:1/-1}
+ #mortgage .result{padding:22px 18px}
+ #estimate dl>div,#periods>div{font-size:14px}
+ #estimate .quoteActions button{gap:6px;font-size:13px}
+ #monthly{font-size:clamp(28px,8.1vw,42px)}
+ #mortgage dialog{padding:26px 18px}
+ #builders[open]{height:82dvh}
+ #builderList{flex:auto}
+ #builderList button{font-size:15px}
+ #directory{font-size:12px}
+ #payments{padding-inline:14px}
+ #payments th,#payments td{padding:8px 7px}
+ .diffRow{font-size:12px}
+ #diff{padding:15px 12px}
+ #payments .table{max-height:39dvh}
+}
+@media(max-width:365px){
+ .placeLine{grid-template-columns:108px 1fr}
+ #pickBuilder{font-size:13px}
+ .purchaseModes button{padding:6px;gap:6px}
+ #ratios button{padding:4px 9px}
+ #estimate .quoteActions svg{display:none}
+ #estimate .quoteActions button{min-width:0}
+ #mortgage .floating-pay strong{font-size:15px}
+ #mortgage .floating-pay{font-size:13px;gap:6px;padding:11px}
+ .bx i{font-size:12px}
+ #month,#years,#rate{max-width:100%}
+ #mortgage .field>div{gap:4px}
+}
+@media print {
+ body:has(.printQuote)>:not(.printQuote),body:has(.printQuote)::after{display:none!important}
+ .printQuote{display:block!important;font:12pt/1.45 Arial,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;color:#122334}
+}
+
+#programs,#parts,#stage,#error{scroll-margin-top:82px}
+#otherArea{margin-top:12px}
+#parts label:has(#stylePay),#stepBox{grid-column:1/-1}
+#findFirm{flex:none}
+@media(max-width:740px){
+ #pickBuilder span{white-space:normal;overflow-wrap:anywhere}
+ #pickBuilder{gap:2px}
+ #pricing{grid-template-columns:1.15fr 1fr}
+ #mortgage #kind{font-size:16px}
+ #family select{padding-left:7px}
+ #estimate .quoteActions button{min-height:46px}
+ .purchaseModes button{line-height:1.4}
+}
+@media(max-width:365px){
+ #pricing{grid-template-columns:1fr}
+ #net{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:22px;flex-wrap:wrap}
+ #metres{min-height:37px}
+ .picks{gap:5px}
+ #ratios{flex:1;justify-content:space-between}
+ #ratios button{min-height:42px;flex:1 0 auto}
+ .placeLine{grid-template-columns:121px 1fr}
+ #mortgage .field input#down{font-size:17px}
+}
+@media(max-height:520px){
+ #directory{display:none}
+ #builders[open]{height:95dvh;padding:14px}
+ #builders h2{font-size:19px}
+ #builders #builderList{max-height:44dvh}
+}
+@media print{
+ .printQuote{font-size:11pt}
+ .printQuote h1{font-size:22pt;border-top:3pt solid #c39756;padding-top:14pt}
+ .printQuote h2{font-size:15pt;margin-bottom:6pt;letter-spacing:normal}
+ .printQuote section{break-inside:avoid;padding:13pt 0;border-top:1pt solid #c5ced4;margin-top:10pt}
+ .printQuote .sum{font-weight:bold;padding-top:5pt}
+}
+#mortgage #builders.compactList{padding-block:15px;gap:8px}
+#builders.compactList #directory{display:none}
+#builders.compactList h2{font-size:20px}
+#builders.compactList #findFirm{min-height:44px;padding-block:8px}
