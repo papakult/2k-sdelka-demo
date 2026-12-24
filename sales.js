@@ -9,33 +9,51 @@ const Sales=(()=>{
      throw Error('Укажите дату рождения каждого ребенка. Проверьте, что дата не в будущем.');
    return Number(now.slice(0,4))-Number(dob.slice(0,4))-Number(dob.slice(5)>now.slice(5));
  }
+ function signing(date,now){
+   const value=date===undefined?now:date;
+   const parsed=new Date(value);
+   if(!/^\d{4}-\d\d-\d\d$/.test(value)||!Number.isFinite(parsed.getTime())||parsed.toISOString().slice(0,10)!==value||value<now)
+     throw Error('Выберите дату подписания договора. Она не может быть раньше сегодняшнего дня.');
+   return value;
+ }
+ function budget(d,c){
+   const debts=d.debts??0;
+   const first=c.monthly+debts,peak=c.peak+debts;
+   return {share:first/d.income*100,balance:d.income-first,minimum:d.income-peak};
+ }
  function compare(d,config,now=today()){
    if(!(d.income>0&&d.income<=999999999)) throw Error('Укажите положительный ежемесячный доход.');
+   if(!((d.debts??0)>=0&&(d.debts??0)<=999999999))throw Error('Проверьте платежи по другим кредитам.');
    if(!(d.market>=0&&d.market<=100))throw Error('Проверьте стандартную ставку в разделе "Условия расчета".');
+   const contract=signing(d.contract,now);
    const terms={mode:'loan',price:d.price,down:d.down,years:d.years,extra:0,capital:0,rate:d.market};
    const standard=calc.calculate(terms);
-   const kids=d.kids.map(c=>({...c,age:age(c.date,now)})).filter(c=>c.age<18);
-   const young=kids.some(c=>c.age<7),special=kids.some(c=>c.disability);
-   const result={standard,kids,reason:'Добавьте детей, чтобы проверить семейные условия.'};
+   const ages=d.kids.map(c=>{age(c.date,now);return age(c.date,contract)});
+   const kids=d.kids.filter((c,i)=>ages[i]<18);
+   const young=ages.some(a=>a<7),special=kids.some(c=>c.disability);
+   const result={standard,kids,ages,reason:'Если есть дети, добавьте их даты рождения для проверки семейной ипотеки.'};
    if(!loan.valid(config))result.reason='Ставки не загрузились. Проверьте стандартную ставку вручную.';
    else if(!young&&!special){
-     if(d.kids.length)result.reason='Для новостройки в Сочи не вижу основания по возрасту или отметке об инвалидности. Другие основания уточните в банке.';
+     if(d.kids.length)result.reason='На дату договора нет ребенка младше 7 лет или ребенка с инвалидностью до 18 лет. Другие основания уточните в банке.';
    }else{
      const [base,millions,min]=config.rates['f'+Math.min(5,kids.length)];
      const limit=millions*1e6;
-     const rate=special||d.down>=d.price/2?Math.min(base,config.rates.special[0]):base;
+     const half=d.down>=d.price/2;
+     const rate=special||half?Math.min(base,config.rates.special[0]):base;
      const required=Math.ceil(Math.max(d.price*min/100,d.price-limit)-1e-6);
      if(d.down<required){
        result.required=required;
-       result.reason='Для семейного расчета без второй части кредита нужен взнос от '+required.toLocaleString('ru-RU')+' ₽.';
+       result.shortfall=Math.round((required-d.down)*100)/100;
+       result.reason='До семейной ипотеки без второй части кредита не хватает '+result.shortfall.toLocaleString('ru-RU')+' ₽ взноса. Минимальный взнос '+min+'%, лимит кредита '+millions+' млн ₽.';
      }else{
        result.family=calc.calculate({...terms,rate,family:true});
-       result.reason=(special?'Отмечена инвалидность ребенка до 18 лет.':'Есть ребенок младше 7 лет.')+' Учтено детей до 18 лет: '+kids.length+'. Лимит для примера '+millions+' млн ₽. Уточните условия в банке.';
+       result.reason=(special?'Есть ребенок с инвалидностью до 18 лет.':'Есть ребенок младше 7 лет.')+(half&&!special&&rate<base?' Взнос от 50% снижает ставку.':'')+' Детей до 18 лет на дату договора: '+kids.length+'. Лимит кредита '+millions+' млн ₽.';
      }
    }
+   result.preferred=result.family&&(result.family.monthly<standard.monthly||(result.family.monthly===standard.monthly&&result.family.total<=standard.total))?'family':'standard';
    return result;
  }
- return {compare,today,age};
+ return {compare,today,age,signing,budget};
 })();
 if(typeof module!=='undefined')module.exports=Sales;
 else (async()=>{
@@ -45,10 +63,24 @@ else (async()=>{
  const value=id=>Purchase.read(get(id).value,id==='years');
  const set=(id,x)=>get(id).textContent=x;
  const formatted=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2});
- let policy=null;
+ let policy=null,savedDown=null;
  let cfg=null,preference='',current=null,changed=false;
  const canSubmit=location.hostname==='papakult.github.io';
- get('jump').onclick=()=>get('quote').scrollIntoView({block:'start'});
+ get('showResult').onclick=get('jump').onclick=()=>{
+   get('quote').focus({preventScroll:true});get('quote').scrollIntoView({block:'start'});
+ };
+ get('restore').onclick=()=>{if(savedDown!==null){get('down').value=formatted(savedDown);savedDown=null;edit()}};
+ get('copyLink').onclick=async()=>{
+   const address=new URL('sales.html',location.href).href;
+   try{
+     await navigator.clipboard.writeText(address);
+     get('copyLink').querySelector('span').textContent='Ссылка скопирована';
+     setTimeout(()=>get('copyLink').querySelector('span').textContent='Ссылка для менеджера',2500);
+   }catch{
+     get('copyFallback').hidden=false;
+     get('cleanLink').value=address;get('cleanLink').focus();get('cleanLink').select();
+   }
+ };
  const kids=()=>[...get('children').children].map(el=>({date:el.querySelector('input[type=date]').value,disability:el.querySelector('input[type=checkbox]').checked}));
  function child(){
    const block=document.createElement('div');block.className='child';
@@ -59,48 +91,88 @@ else (async()=>{
  }
  function update(){
    current=null;
-   const d={price:value('price'),down:value('down'),years:value('years'),income:value('income'),market:value('market'),kids:kids()};
+   const d={price:value('price'),down:value('down'),years:value('years'),income:value('income'),market:value('market'),kids:kids(),contract:get('contract').value,debts:get('debts').value.trim()?value('debts'):0};
    const share=d.down*100/d.price;
    set('percent',Number.isFinite(share)&&share>=0&&share<=100?percent(share)+' цены':'Доля взноса');
    for(const b of document.querySelectorAll('[data-ratio]'))b.setAttribute('aria-pressed',Math.abs(share-Number(b.dataset.ratio))<.00001);
    set('childrenCount',d.kids.length||'');
    [...get('children').children].forEach((el,i)=>{
-     el.querySelector('b').textContent='Ребенок '+(i+1);
+     const dob=d.kids[i].date,field=el.querySelector('input');
+     let label='Ребенок '+(i+1);
+     try{
+       const now=Sales.today();Sales.age(dob,now);
+       const years=Sales.age(dob,Sales.signing(d.contract,now));
+       label+=' · '+(years<1?'до года':years+' '+(years%10===1&&years%100!==11?'год':years%10>=2&&years%10<=4&&!(years%100>=12&&years%100<=14)?'года':'лет'));
+       if(years>=18)label+=' (не учтен)';
+     }catch{}
+     field.setAttribute('aria-label','Дата рождения ребенка '+(i+1));
+     el.querySelector('b').textContent=label;
      el.querySelector('button').setAttribute('aria-label','Удалить данные ребенка '+(i+1));
    });
    try{
      const result=Sales.compare(d,cfg);
-     const family=!!result.family&&preference!=='standard';
+     const family=!!result.family&&(preference||result.preferred)==='family';
      const c=family?result.family:result.standard;
      const name=family?'Семейная ипотека':'Стандартная ипотека';
+     const long=family&&d.years>15;
      set('program',name);set('payment',money(c.monthly));
-     set('later',family&&d.years>15?'В месяц первые 15 лет. С 16-го года в сценарии +4 п. п. до '+money(c.last)+' в месяц.':'В месяц на выбранный срок');
-     set('interest',percent(c.rate));set('amount',money(c.principal));set('share',percent(c.monthly/d.income*100));
-     set('reason',(family?'':'Ставка для примера, замените на предложение банка. ')+result.reason);
-     const alt=get('alternative');
-     alt.hidden=!result.family&&!result.required;
-     if(result.required){
-       alt.textContent='Установить взнос '+money(result.required);
-       alt.onclick=()=>{get('down').value=formatted(result.required);edit()};
-     }else if(result.family){
-       alt.textContent=family?'Стандартная ипотека · '+money(result.standard.monthly):'Семейная ипотека · '+money(result.family.monthly);
-       alt.onclick=()=>{preference=family?'standard':'family';update()};
+     set('later',long?'В месяц первые 15 лет. С 16-го года до '+money(c.last)+' в месяц при росте ставки на 4 п. п.':'В месяц на выбранный срок');
+     set('interest',percent(c.rate));set('amount',money(c.principal));
+     const budget=Sales.budget(d,c);
+     set('shareTitle',d.debts?'Все кредиты / доход':'Доля дохода');
+     set('share',percent(budget.share));
+     set('balanceTitle',budget.balance<0?'Не хватает в месяц':'После платежей');
+     set('balance',money(Math.abs(budget.balance)));
+     get('balance').classList.toggle('low',budget.balance<0);
+     get('budget').hidden=budget.minimum>0&&!long;
+     set('budget',budget.balance<=0?'Платежи забирают весь доход или больше. Проверьте сумму кредита и срок.':
+       long?'С 16-го года при таком платеже '+(budget.minimum<0?'не хватит ':'останется ')+money(Math.abs(budget.minimum))+' в месяц.':'');
+     set('reason',(!family&&d.market===(cfg?.rates.own[0]??12)?'Стандартная ставка для примера. ':'')+result.reason);
+     get('comparison').hidden=!result.family;
+     if(result.family){
+       for(const key of ['family','standard']){
+         const btn=get(key+'Choice');
+         btn.setAttribute('aria-pressed',String((key==='family')===family));
+         btn.querySelector('strong').textContent=money(result[key].monthly);
+         btn.onclick=()=>{preference=key;update()};
+       }
+       const diff=Math.round(result.standard.monthly)-Math.round(result.family.monthly);
+       set('difference',diff?(diff>0?'Семейная':'Стандартная')+' дешевле на '+money(Math.abs(diff))+' в месяц'+(d.years>15?' в первые 15 лет.':'.'):'Первые платежи одинаковые.');
      }
+     const alt=get('alternative');
+     alt.hidden=!result.required;
+     if(result.required){
+       alt.textContent='Попробовать взнос '+money(result.required);
+       alt.onclick=()=>{savedDown=d.down;get('down').value=formatted(result.required);edit()};
+     }
+     get('restore').hidden=savedDown===null;
+     if(savedDown!==null)set('restore','Вернуть взнос '+formatted(savedDown)+' ₽');
      const prior=policy;
      policy=Policy.reprice(policy,c.principal);
      get('salePolicyPrice').hidden=!policy&&!prior;
      set('salePolicyPrice',policy?policy.name+' · '+money(policy.amount)+' за первый год'+(policy.manual?'':' (ориентир)')+'. Со взносом на старте '+money(d.down+policy.amount)+'. В заявку не передается.':'Сумма изменилась. Уточните цену полиса заново.');
      set('salePolicy',policy?'Изменить страховку':'Рассчитать страховку');
-     current={...d,place:get('place').textContent,program:name,monthly:c.monthly,rate:c.rate,principal:c.principal,last:c.last};
+     current={price:d.price,down:d.down,years:d.years,program:name,monthly:c.monthly,rate:c.rate,principal:c.principal};
    }catch(e){set('program','Проверьте поля');set('payment','');set('later','');set('error',e.message)}
    get('numbers').hidden=!current;get('error').hidden=!!current;get('next').disabled=!current||!canSubmit;
    if(!canSubmit)get('next').textContent='Заявки доступны на демо-сайте';
-   set('quick',current?money(current.monthly):'К полям');
+   get('inlineIssue').hidden=!!current;
+   set('inlineIssue',current?'':get('error').textContent);
+   set('quickName',current?current.program.split(' ')[0]+' / мес.':'Проверьте поля');
+   set('quick',current?money(current.monthly):'Подробнее');
    get('jump').hidden=false;
  }
- function edit(){changed=true;preference='';update()}
+ function edit(event){
+   changed=true;
+   const field=event?.target?.id;
+   if(['price','down'].includes(field))savedDown=null;
+   if(!['debts','income'].includes(field))preference='';
+   update();
+ }
  function reset(){
-   policy=null;
+   policy=null;savedDown=null;
+   get('debts').value='';get('copyFallback').hidden=true;get('cleanLink').value='';
+   get('contract').min=get('contract').value=Sales.today();
    changed=false;preference='';get('children').replaceChildren();
    for(const id of ['price','down','income','years'])get(id).value=get(id).defaultValue;
    get('market').value=formatted(cfg?.rates.own[0]??12);
@@ -119,22 +191,29 @@ else (async()=>{
  get('questions').oninput=edit;
  for(const b of document.querySelectorAll('[data-ratio]'))b.onclick=()=>{
    const p=value('price');
-   if(p>0){get('down').value=formatted(Purchase.portion(p,+b.dataset.ratio));edit()}
+   if(p>0){savedDown=null;get('down').value=formatted(Purchase.portion(p,+b.dataset.ratio));edit()}
    else get('price').focus();
  };
- for(const id of ['price','down','income','market','years']){
+ for(const id of ['price','down','income','market','years','debts']){
    const field=get(id);
    field.onfocus=()=>{if(Number.isFinite(value(id)))field.value=String(value(id)).replace('.',',');field.select()};
    field.onblur=()=>{const v=value(id);if(Number.isFinite(v))field.value=formatted(v)};
  }
  get('source').href=Loans.sources.family;
+ let offerRequest=0;
  const offer=async()=>{
-   const state=await Offers.read(4000).catch(()=>null);
-   set('place',state?.enabled.includes('tea')?'ЖК Чайные холмы · Дагомыс':'Новостройка · Сочи');
+   const request=++offerRequest;
+   const state=await Offers.read(6000).catch(()=>null);
+   if(request===offerRequest)set('place',state?.enabled.includes('tea')?'ЖК Чайные холмы · Дагомыс':'Новостройка · Сочи');
  };
  offer();
  setInterval(()=>{if(!document.hidden)offer()},45000);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden){offer();if(!get('desk').hidden)update()}});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden){offer();if(!get('desk').hidden){
+   const date=get('contract');
+   if(date.value===date.min)date.value=Sales.today();
+   date.min=Sales.today();for(const el of get('children').querySelectorAll('input[type=date]'))el.max=date.min;
+   update();
+ }}});
  get('questions').inert=true;
  const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),4500);
  try{cfg=await Loans.load('rates.json',{signal:ctrl.signal})}catch{}finally{clearTimeout(timeout)}
