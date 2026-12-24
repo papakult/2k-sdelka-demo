@@ -157,8 +157,8 @@
   return {raw,price,fee,down,area,share};
  }
  function programme(c){
-  const id=options.find(o=>o.checked).value,family=id==='family',auto=id!=='own';
-  const kind=val('kind'),key=family?'f'+val('children'):id;
+  const id=options.find(o=>o.checked).value,family=id==='family',standard=id==='standard',auto=id!=='own';
+  const kind=val('kind'),key=family?'f'+val('children'):standard?'own':id;
   const [normal,limitM,min]=cfg.rates[key],limit=limitM*1e6;
   let rate=normal,note=Loans.conditions[id],warning='';
   if(family){
@@ -166,7 +166,7 @@
     note='Для вторичного жилья нужны дополнительные основания и проверка населенного пункта.';
     warning='Для вторичного жилья проверьте право на программу в банке или выберите свою ставку.';
    }else if(kind==='house'||kind==='special'||c.down>=c.price*.5){
-    rate=kind==='special'?Math.min(normal,cfg.rates.special[0]):cfg.rates.special[0];
+    rate=kind==='house'?cfg.rates.special[0]:Math.min(normal,cfg.rates.special[0]);
     note=(kind==='house'?'Строительство дома.':kind==='special'?'Ребенок с инвалидностью до 18 лет.':'Взнос от 50%, есть ребенок младше 7 лет.')+' Лимит по числу детей для примера. Уточните порог взноса и ставку в банке.';
     if(normal<rate)note+=' Сравните с обычными условиями для многодетных семей.';
    }
@@ -180,22 +180,22 @@
    set('rate',warning?NaN:rate);
   }else if(lastAuto)rateInput.value=own;
   lastAuto=auto;
-  show('family',family);show('rules',auto);if(auto)el('rules').href=Loans.sources[id];
-  put('eligibility',note+(auto&&cfg.date?' Условия на '+cfg.date.split('-').reverse().join('.')+'.':''));
-  put('terms',!cfg.date?'Ставки не загрузились. Введите ставку банка.':warning?'Проверьте программу':auto?pct(rate)+' годовых · до '+num(limitM)+' млн ₽ · взнос от '+pct(min):'Индивидуальные условия');
-  const over=auto&&!warning&&Math.round(c.price*100)-Math.round(c.down*100)>Math.round(limit*100);
+  show('family',family);show('rules',auto&&!standard);if(auto&&!standard)el('rules').href=Loans.sources[id];
+  put('eligibility',note+(auto&&!standard&&cfg.date?' Условия на '+cfg.date.split('-').reverse().join('.')+'.':''));
+  put('terms',!cfg.date?'Ставки не загрузились. Введите ставку банка.':warning?'Проверьте программу':standard?pct(rate)+' годовых · пример без льгот':auto?pct(rate)+' годовых · до '+num(limitM)+' млн ₽ · взнос от '+pct(min):'Индивидуальные условия');
+  const over=auto&&!standard&&!warning&&Math.round(c.price*100)-Math.round(c.down*100)>Math.round(limit*100);
   const combo=over&&(family||id==='it');
   show('combo',combo);
   const split=combo&&el('splitLoan').checked;show('marketBox',split);
   if(combo)put('splitInfo','Сверх лимита '+money(c.price-c.down-limit)+'. Модель двух частей на один срок. Уточните у банка доступность и ставку, фактический расчет может отличаться.');
-  if(!warning&&auto&&c.price>=100000&&c.down>=0&&c.down<c.price){
+  if(!warning&&auto&&!standard&&c.price>=100000&&c.down>=0&&c.down<c.price){
    minDown=Math.max(Math.ceil(Math.round(c.price*100)*Math.round(min*100)/10000)/100,split?0:Math.round((c.price-limit)*100)/100);
    if(c.down<minDown){
     warning='Увеличьте первый взнос до '+money(minDown)+(combo&&!split?' или рассчитайте сумму сверх лимита отдельно.':'.');
     put('enough','Внести '+money(minDown));show('enough',true);
    }
   }
-  return {warning,family,auto,split,outside,limit,market:read('market'),name:Loans.names[id]+(family?' · '+el('children').selectedOptions[0].text+' · '+familyKinds[kind]:'')};
+  return {warning,family,auto,split,outside,limit,market:read('market'),name:Loans.names[id]+(standard?' · пример ставки':'')+(family?' · '+el('children').selectedOptions[0].text+' · '+familyKinds[kind]:'')};
  }
  function readDeal(){
   setup();
@@ -299,6 +299,11 @@
   put('forecast',c?c.detail:error);
   put('principalName',isParts()?'Остаток после взноса':'Сумма кредита');
   put('totalName',isParts()?'Сумма наценки или скидки':'Всего выплат банку');
+  const insurance=el('policyLink');
+  if(insurance){
+   insurance.hidden=isParts()||!c;
+   insurance.href='strahovanie.html#policy'+(c&&!isParts()?'?sum='+c.principal.toFixed(2):'');
+  }
   show('interestLine',!isParts());show('breakdown',!!c);
   for(const [id,value] of Object.entries({principal:c?.principal,contract:c?.price,interest:c?.interest,initial:c?.initial,total:isParts()?c?.price-c?.raw:c?.total,overall:c?.cost})){
    put(id,!c?'–':isParts()||['contract','principal','initial'].includes(id)?money(value):rounded(value));

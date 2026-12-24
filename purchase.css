@@ -206,3 +206,9 @@
  #singleOffer strong{font-size:17px}
  #offerNote{font-size:13px;margin-top:-5px}
 }
+
+.policy-link:not([hidden]){display:flex;min-height:44px;font-size:14px;text-decoration:underline;text-underline-offset:4px;margin:6px auto 0}
+
+@media(max-width:740px){.steps-loan .standard-option{grid-column:1/-1}}
+.policy-link[hidden]{display:none}
+.steps-loan label{transition:none}

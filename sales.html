@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#122a3c">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://sdelka-2k-visibility.trenershelest.workers.dev/v1/visibility https://sdelka-2k-training.trenershelest.workers.dev/v1/; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Консультация по ипотеке | Отдел продаж | 2К Сделка</title>
+<link rel="icon" href="assets/mark.svg">
+<link rel="stylesheet" href="assets/fonts.css">
+<link rel="stylesheet" href="sales.css?v=2">
+<script defer src="loans.js?v=6"></script><script defer src="purchase.js?v=1"></script><script defer src="offers.js?v=1"></script>
+<script defer src="intake.js?v=1"></script><script defer src="sales.js?v=2"></script>
+</head>
+<body>
+<header><div class="wrap top"><a class="brand" href="index.html"><img src="assets/mark.svg" alt="">2К Сделка</a><button id="restart">Новый расчет</button></div>
+<div class="wrap head"><p id="place">Краснодарский край</p><h1>Ипотека для клиента</h1></div></header>
+<main class="wrap">
+<p class="notice"><b>Учебная версия.</b> Используйте только вымышленные данные. В кабинет можно передать только учебный расчет.</p>
+<noscript>Включите JavaScript для расчета ипотеки.</noscript>
+<section id="desk">
+<button id="jump" hidden><span>Платеж в месяц</span><strong id="quick"></strong></button>
+<div id="questions">
+<h2>Квартира в новостройке</h2>
+<div class="pair">
+<label>Стоимость, ₽<input id="price" inputmode="decimal" autocomplete="off" maxlength="16" value="8 000 000"></label>
+<label>Первый взнос, ₽<input id="down" inputmode="decimal" autocomplete="off" maxlength="16" value="2 400 000"></label>
+</div>
+<div class="shortcuts"><span id="percent"></span><button data-ratio="20">20%</button><button data-ratio="30">30%</button><button data-ratio="50">50%</button></div>
+<div class="pair">
+<label>Срок, лет<input id="years" inputmode="numeric" autocomplete="off" maxlength="2" value="20"></label>
+<label>Доход в месяц, ₽<input id="income" maxlength="16" inputmode="decimal" autocomplete="off" value="180 000"></label>
+</div>
+<hr><h2>Дети <span id="childrenCount"></span></h2>
+<p class="small">Добавьте даты рождения всех детей для сравнения программ.</p>
+<div id="children"></div>
+<button id="addChild" class="secondary">+ Добавить ребенка</button>
+<details id="settings"><summary>Условия расчета</summary>
+<label>Стандартная ставка банка, %<input id="market" inputmode="decimal" maxlength="6" autocomplete="off" placeholder="Например, 12"></label>
+<p class="small" id="stamp"></p>
+<a id="source" target="_blank" rel="noopener noreferrer">Правила семейной ипотеки</a></details>
+</div>
+<aside aria-label="Результат расчета">
+<div id="quote">
+<p id="badge">Предварительный расчет</p>
+<h2 id="program">Загружаю ставки</h2>
+<output id="payment" aria-live="polite"></output>
+<p id="later"></p>
+<div id="numbers">
+<dl><div><dt>Сумма кредита</dt><dd id="amount"></dd></div><div><dt>Ставка в год</dt><dd id="interest"></dd></div><div><dt>Доля дохода</dt><dd id="share"></dd></div></dl>
+<p id="reason"></p>
+<button id="alternative"></button></div>
+<p role="alert" id="error" hidden></p>
+<button id="next" class="action" disabled>Сформировать заявку <svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+</div>
+<p class="small footnote">Расчет для разговора с клиентом. Банк отдельно проверит документы, условия программы и платежеспособность.</p>
+</aside>
+</section>
+<div id="application" hidden></div>
+</main>
+<footer class="wrap"><a href="mortgage.html#mortgage">Все способы покупки</a><a href="strahovanie.html#policy">Страхование</a><button id="fresh">Начать заново</button></footer>
+</body></html>

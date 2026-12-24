@@ -59,7 +59,7 @@
    packet=await r.arrayBuffer();
    app=await open(invite.slice(),pass,packet);
    form.reset();
-   await Promise.all(['../loans.js?v=3','ocr/tesseract.min.js','pdf/pdf-lib.min.js','pdf/fontkit.min.js'].map(script));
+   await Promise.all(['../loans.js?v=6','ocr/tesseract.min.js','pdf/pdf-lib.min.js','pdf/fontkit.min.js'].map(script));
    const src=URL.createObjectURL(new Blob([app.code],{type:'text/javascript'}));
    document.body.innerHTML=app.html;
    try{await script(src)}finally{URL.revokeObjectURL(src)}
