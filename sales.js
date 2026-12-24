@@ -65,7 +65,7 @@ else (async()=>{
  const formatted=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2});
  let policy=null,savedDown=null;
  let cfg=null,preference='',current=null,changed=false;
- const canSubmit=location.hostname==='papakult.github.io';
+ const canSubmit=location.hostname==='papakult.github.io'||TrainingIntake.pilot;
  get('showResult').onclick=get('jump').onclick=()=>{
    get('quote').focus({preventScroll:true});get('quote').scrollIntoView({block:'start'});
  };

@@ -207,3 +207,15 @@ body:has(#application:not([hidden])) .top{border-bottom:0}
  .requestSheet .summary{padding:12px}
  .slotHead{font-size:13px}
 }
+.consentStep{margin:18px 0 0;padding:16px;border:1px solid #d6d7d4;border-radius:16px}
+.consentStep h3{margin:0 0 6px}
+#consentTerms{margin:12px 0 0;padding:0;border:0}
+#consentTerms summary{font-size:14px;color:var(--brass)}
+#consentCopy{white-space:pre-wrap;overflow-wrap:anywhere;max-height:45vh;overflow:auto}
+#demoConsent{padding:10px 0;background:transparent;align-items:flex-start;margin:0 0 6px}
+#demoConsent input{margin-top:2px}
+#remaining{font-variant-numeric:tabular-nums}
+#dispatch{margin-top:20px;border-top:1px solid var(--line)}
+#dispatch p{display:flex;gap:12px;justify-content:space-between;font-size:14px;color:var(--muted);padding:10px 0;border-bottom:1px solid var(--line)}
+#dispatch b{color:var(--ink);text-align:right}
+#application #code{letter-spacing:.18em}

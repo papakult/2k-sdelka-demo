@@ -1,10 +1,11 @@
 'use strict';
 const TrainingIntake=(()=>{
- const api='https://sdelka-2k-training.trenershelest.workers.dev/v1/';
+ const pilot=location.hostname!=='papakult.github.io'&&document.querySelector('meta[name=intake]')?.content==='pilot';
+ const api=pilot?'/intake/':'https://sdelka-2k-training.trenershelest.workers.dev/v1/';
  const get=id=>document.getElementById(id);
  const money=n=>Math.round(n).toLocaleString('ru-RU')+' ₽';
  const titles=['Паспорт','СНИЛС'];
- const empty=()=>({phone:'0000001',mail:'demo1',images:['','']});
+ const empty=()=>({phone:pilot?'':'0000001',mail:'demo1',images:['','']});
  let draft=empty();
  function clear(){draft=empty()}
  window.addEventListener('pagehide',clear);
@@ -52,6 +53,7 @@ const TrainingIntake=(()=>{
      throw Error('Не удалось уменьшить фото. Снимите документ на однотонном фоне.');
    }finally{URL.revokeObjectURL(url);img.removeAttribute('src');canvas.width=canvas.height=1}
  }
+ const statusText={accepted:'Сервис принял сообщение',queued:'В очереди',sending:'Отправляется',off:'Канал отключен',unconfirmed:'Нет подтверждения от сервиса',demo:'Учебный пример, не отправлено'};
  async function seal(token,packet){
    const key=await IntakeJose.importJWK(IntakePublic,'RSA-OAEP-256');
    const data=new TextEncoder().encode(JSON.stringify({version:1,token,packet,...draft}));
@@ -63,7 +65,8 @@ const TrainingIntake=(()=>{
    get('desk').hidden=true;box.hidden=false;
    const packet={price:Math.round(c.price),down:Math.round(c.down),bps:Math.round(c.rate*100),family:c.program==='Семейная ипотека',
     years:c.years,tea:c.place.includes('Чайные холмы'),sample:1};
-   let challenge=null,envelope=null,busy=false;
+   let challenge=null,envelope=null,busy=false,config=pilot?null:{version:'training-v2'};
+   let deadline=0,ticker;
    const alive=()=>screen.isConnected;
    screen.innerHTML=`
     <button id="reviewBack">Изменить расчет</button>
@@ -81,17 +84,23 @@ const TrainingIntake=(()=>{
     <button id="attach" class="secondary">Заполнить примерами</button>
     <div id="slots"></div>
     <button id="removeDocs" hidden>Убрать все фото</button>
-    <label class="check" id="demoConsent"><input type="checkbox" id="agree">Проверил макеты и учебные контакты. Можно передать их в демо-кабинет.</label>
-    <p class="small">Заявка доступна 24 часа. Учебный код появится на экране. Он не подтверждает согласие реального клиента.</p>
+    <section class="consentStep">
+    <h3>Согласие клиента</h3>
+    <p class="small">Передайте телефон клиенту, чтобы он сам проверил заявку и ввел код.</p>
+    <details id="consentTerms"><summary>Прочитать текст согласия</summary><p id="consentCopy"></p></details>
+    <label class="check" id="demoConsent"><input type="checkbox" id="agree"><span id="consentLabel">Я проверил учебную заявку и согласен передать ее в демо-кабинет.</span></label>
+    <p class="small" id="modeHint">Это тренировка. СМС не отправляется. Учебный код не подтверждает согласие реального клиента.</p>
+    </section>
     <button id="getCode" class="action" disabled>Получить учебный код</button>
     <p id="pending" class="small" aria-live="polite"></p>
     </div>
     <div id="confirmStage" hidden>
-      <h3>Подтвердите отправку</h3>
+      <h3>Подтвердите согласие</h3>
       <p id="mockCode" class="summary"></p>
       <button id="useCode" class="secondary">Вставить учебный код</button>
-      <label>Введите 4 цифры<input id="code" inputmode="numeric" autocomplete="off" maxlength="4"></label>
-      <button class="action" id="confirmCode" disabled>Отправить Евгении в кабинет</button>
+      <label>Введите 6 цифр<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" enterkeyhint="done"></label>
+      <p id="remaining" class="small"></p>
+      <button class="action" id="confirmCode" disabled>Подтвердить и отправить</button>
       <button id="again">Запросить другой код</button>
       <button id="revise">Проверить вложения</button>
     </div>
@@ -102,17 +111,33 @@ const TrainingIntake=(()=>{
    get('recap').textContent=recap;
    get('param').textContent=c.place+'. Квартира '+money(c.price)+', взнос '+money(c.down)+', срок '+c.years+' г., ставка '+c.rate.toLocaleString('ru-RU')+'%.';
    const problem=msg=>get('problem').textContent=msg;
-   const validPhone=()=>/^\d{7}$/.test(draft.phone);
+   get('consentCopy').textContent='Учебный пример. Я передаю в кабинет ипотечного специалиста расчет, вымышленные контакты и два макета для проверки заявки. В кабинете они доступны 24 часа. Настоящие документы использовать нельзя.';
+   if(pilot){
+     get('phone').previousElementSibling.textContent='+7';
+     get('phone').maxLength=10;get('phone').setAttribute('aria-label','Номер для СМС, 10 цифр');
+     get('contactHint').textContent='Проверка СМС на согласованном номере. Почта и снимки учебные.';
+     get('consentLabel').textContent='Я прочитал текст согласия и согласен на обработку данных на указанных условиях.';
+     get('modeHint').textContent='Код поступит в СМС. Введите его самостоятельно. Никому не сообщайте код.';
+     get('getCode').textContent='Получить СМС';get('useCode').hidden=true;
+     get('consentCopy').textContent='Загружаю текст согласия…';
+     fetch('/intake/config',{cache:'no-store',redirect:'error'}).then(r=>r.ok?r.json():Promise.reject()).then(data=>{
+       if(!alive()||typeof data.consent!=='string'||!data.consent||!/^[a-f0-9]{64}$/.test(data.version))throw Error();
+       config=data;get('consentCopy').textContent=data.consent;get('consentTerms').open=true;enable();
+     }).catch(()=>{if(alive())get('consentCopy').textContent='Текст согласия недоступен. Вернитесь к расчету и откройте заявку заново.'});
+   }
+   const validPhone=()=>pilot?/^9\d{9}$/.test(draft.phone):/^\d{7}$/.test(draft.phone);
    const validMail=()=>/^[a-z0-9][a-z0-9_-]{0,23}$/i.test(draft.mail);
    function enable(){
      const count=draft.images.filter(Boolean).length;
-     const missing=!validPhone()?'Введите 7 цифр номера.':!validMail()?'Для почты используйте латинские буквы и цифры.':count<2?'Добавьте '+(draft.images[0]?'СНИЛС':draft.images[1]?'паспорт':'оба снимка')+'.':!get('agree').checked?'Подтвердите проверку учебных данных.':'';
+     const missing=!config?'Нужен текст согласия.':!validPhone()?(pilot?'Введите 10 цифр после +7.':'Введите 7 цифр номера.'):!validMail()?'Для почты используйте латинские буквы и цифры.':count<2?'Добавьте '+(draft.images[0]?'СНИЛС':draft.images[1]?'паспорт':'оба снимка')+'.':!get('agree').checked?'Подтвердите согласие клиента.':'';
      get('docCount').textContent=count+' из 2';
      get('pending').textContent=missing;
      get('getCode').disabled=busy||!!missing;
-     get('confirmCode').disabled=busy||!challenge||!envelope||!/^\d{4}$/.test(get('code').value);
+     get('confirmCode').disabled=busy||!challenge||Date.now()>=deadline||!envelope||!/^\d{6}$/.test(get('code').value);
      for(const id of ['phone','email','attach','removeDocs','agree','again','reviewBack','code','fresh','restart','revise','useCode'])get(id).disabled=busy;
+     get('agree').disabled=busy||!config;
      for(const button of screen.querySelectorAll('#slots button,#slots input'))button.disabled=busy;
+     if(challenge&&Date.now()>=deadline)get('code').disabled=get('useCode').disabled=true;
      get('attach').hidden=count===2;get('removeDocs').hidden=!count;
      get('attach').textContent=count?'Дополнить комплект примером':'Заполнить примерами';
    }
@@ -173,34 +198,55 @@ const TrainingIntake=(()=>{
    draw();
    get('attach').onclick=()=>{draft.images=draft.images.map((image,i)=>image||example(i));draw();invalidate()};
    get('removeDocs').onclick=()=>{draft.images=['',''];draw();invalidate()};
-   get('agree').onchange=get('code').oninput=enable;
+   get('agree').onchange=enable;
+   get('code').oninput=()=>{get('code').value=get('code').value.replace(/\D/g,'');enable()};
+   function tick(){
+     if(!alive())return;
+     if(!get('confirmStage')||get('confirmStage').hidden||!challenge)return;
+     const seconds=Math.max(0,Math.ceil((deadline-Date.now())/1000));
+     get('remaining').textContent=seconds?'Осталось '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0')+'. Три попытки на один код.':'Срок кода истек. Запросите новый.';
+     if(!seconds){get('confirmCode').disabled=true;get('useCode').disabled=true;get('code').disabled=true;return}
+     ticker=setTimeout(tick,1000);
+   }
    get('reviewBack').onclick=()=>{box.replaceChildren();box.hidden=true;get('desk').hidden=false;back();get('quote').scrollIntoView()};
    get('revise').onclick=()=>{get('prepare').hidden=false;get('confirmStage').hidden=true;invalidate();get('slots').scrollIntoView()};
    async function start(){
      if(busy||get('getCode').disabled)return;
-     busy=true;challenge=envelope=null;enable();problem('Готовлю учебную заявку…');
+     busy=true;challenge=envelope=null;enable();problem('Готовлю заявку…');
      try{
-       const r=await request('challenge',packet);
-       if(!alive())return;
-       if(!/^\d{4}$/.test(r.code)||typeof r.token!=='string')throw Error();
-       envelope=await seal(r.token,packet);
-       if(!alive())return;
-       challenge=r.token;get('code').value='';
-       get('useCode').onclick=()=>{get('code').value=r.code;enable();get('confirmCode').focus()};
-       get('mockCode').textContent='Учебный код '+r.code+'. Действует 3 минуты. СМС не отправлено.';
-       get('confirmStage').hidden=false;get('prepare').hidden=true;
+       let r;
+       if(pilot){
+         const ref=crypto.randomUUID();
+         envelope=await seal(ref,packet);
+         const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(envelope));
+         const stamp=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+         r=await request('challenge',{deal:packet,phone:'+7'+draft.phone,agreed:true,version:config.version,ref,stamp});
+         if(!alive())return;
+         if(!/^[a-f0-9]{48}$/.test(r.token)||r.code!==undefined)throw Error();
+         get('mockCode').textContent='СМС для номера +7 ••• ••• '+draft.phone.slice(-4)+' принято сервисом. Введите код из сообщения.';
+       }else{
+         r=await request('challenge',{...packet,agreed:true,consent:config.version});
+         if(!alive())return;
+         if(!/^\d{6}$/.test(r.code)||typeof r.token!=='string')throw Error();
+         envelope=await seal(r.token,packet);
+         if(!alive())return;
+         get('useCode').onclick=()=>{get('code').value=r.code;enable();get('confirmCode').focus()};
+         get('mockCode').textContent='Учебный код '+r.code+'. СМС не отправлено.';
+       }
+       challenge=r.token;clearTimeout(ticker);deadline=r.expires||Date.now()+180000;get('code').value='';
+       get('confirmStage').hidden=false;get('prepare').hidden=true;tick();
        get('mockCode').scrollIntoView({block:'center'});problem('');
      }catch(e){if(alive()){
        get('confirmStage').hidden=true;get('prepare').hidden=false;
-       problem(e.message==='429'?'Много запросов. Повторите через минуту.':'Не удалось подготовить заявку. Проверьте сеть и обновите браузер.');
+       problem(e.message==='429'?'Слишком много запросов. Подождите перед повторной попыткой.':e.message==='422'?'Проверьте номер и обновите текст согласия.':'Не удалось получить код. Проверьте сеть или повторите позже.');
      }}finally{busy=false;if(alive())enable()}
    }
    get('getCode').onclick=get('again').onclick=start;
    get('confirmCode').onclick=async()=>{
-     if(busy||!challenge||get('confirmCode').disabled)return;
+     if(busy||!challenge||get('confirmCode').disabled||Date.now()>=deadline)return;
      busy=true;enable();problem('Отправляю расчет и два снимка…');
      try{
-       const r=await request('confirm',{token:challenge,code:get('code').value,demo:true,envelope});
+       const r=await request('confirm',{token:challenge,code:get('code').value,...(pilot?{}:{demo:true}),envelope});
        if(!alive())return;
        if(!r.attached||typeof r.receipt!=='string'||!/^[A-F0-9]{8}$/.test(r.receipt))throw Error();
        clear();challenge=envelope=null;
@@ -210,25 +256,31 @@ const TrainingIntake=(()=>{
          <h3>Что сказать клиенту</h3>
          <p>Если понадобятся уточнения, ипотечный специалист свяжется с вами в течение 1–2 дней.</p>
          <button id="finish" class="action">Следующий клиент</button>
-         <details><summary>Пример уведомлений</summary><div id="messages"><p id="letter"></p><p id="max"></p></div>
-         <p class="small">Почта, СМС и MAX не подключены.</p></details>`;
+         <div id="dispatch"><h3>Статус заявки</h3>
+         <p>Согласие <b id="verified"></b></p><p>Почта <b id="mailState"></b></p><p>MAX <b id="maxState"></b></p></div>
+         <details><summary>Текст уведомлений</summary><div id="messages"><p id="letter"></p><p id="max"></p></div>
+         <p class="small">Вложения и контакты остаются в кабинете.</p></details>`;
        get('receipt').textContent='№ '+r.receipt;
        get('resume').textContent=recap;
-       get('letter').textContent='Почта · Заявка № '+r.receipt+'. '+recap+'. Подробности в кабинете.';
-       get('max').textContent='MAX · Новая заявка № '+r.receipt+'. Проверьте кабинет.';
+       get('verified').textContent=(pilot?'Код из СМС':'Учебный код')+' · '+new Date(r.confirmed).toLocaleTimeString('ru-RU',{timeZone:'Europe/Moscow',hour:'2-digit',minute:'2-digit'})+' мск';
+       get('mailState').textContent=statusText[r.email]||'Уточните в кабинете';
+       get('maxState').textContent=statusText[r.max]||'Уточните в кабинете';
+       get('letter').textContent='Почта · Заявка № '+r.receipt+'. '+recap+'. '+c.place+'. Цена '+money(packet.price)+', взнос '+money(packet.down)+', срок '+packet.years+' г., ставка '+c.rate.toLocaleString('ru-RU')+'%. Подробности в кабинете.';
+       get('max').textContent='MAX · Новая заявка № '+r.receipt+'. Откройте кабинет ипотечного специалиста.';
        get('restart').disabled=get('fresh').disabled=false;
        get('finish').onclick=()=>get('fresh').click();
        window.scrollTo(0,0);screen.querySelector('h2').focus({preventScroll:true});
      }catch(e){
        if(!alive())return;
        busy=false;
-       if(e.message==='410'){challenge=null;problem('Код истек или использованы три попытки. Запросите новый код.')}
-       else if(e.message==='422')problem('Код не совпал. Проверьте 4 цифры.');
+       if(e.message==='410'){challenge=null;get('remaining').textContent='';problem('Код истек или использованы три попытки. Запросите новый код.')}
+       else if(e.message==='422')problem('Код не совпал. Проверьте 6 цифр.');
+       else if(e.message==='409'){challenge=null;problem('Заявка изменилась. Запросите новый код.')}
        else if(e.message==='429')problem('Учебная очередь заполнена. Повторите позже.');
        else problem('Нет подтверждения от сервера. Повторите с тем же кодом, чтобы избежать дубля.');
        enable();
      }
    };
  }
- return {open,clear};
+ return {open,clear,pilot};
 })();
