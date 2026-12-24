@@ -12,11 +12,11 @@
 <link rel="preload" href="assets/hero.webp" as="image">
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="style.css?v=3">
-<link rel="stylesheet" href="purchase.css?v=7">
-<script defer src="loans.js?v=8"></script><script defer src="purchase.js?v=4"></script><script defer src="offers.js?v=1"></script><script defer src="companies.js?v=2"></script>
+<link rel="stylesheet" href="purchase.css?v=8">
+<script defer src="loans.js?v=9"></script><script defer src="purchase.js?v=5"></script><script defer src="offers.js?v=1"></script><script defer src="companies.js?v=2"></script>
 <script defer src="app.js?v=5"></script><link rel="stylesheet" href="insurance.css?v=2">
 <script defer src="policy-source.js?v=1"></script><script defer src="insurance.js?v=3"></script>
-<script defer src="notice.js?v=1"></script><script defer src="calculator.js?v=8"></script>
+<script defer src="notice.js?v=2"></script><script defer src="calculator.js?v=9"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -93,7 +93,7 @@
 
 <div class="picks"><button class="plain" id="metres" aria-expanded="false">Цена за м²</button>
 <div id="ratios"><button data-pct="20">20%</button><button data-pct="30">30%</button><button data-pct="50">50%</button><button id="customPct">Другой %</button></div></div>
-<div class="two" id="sqm" hidden><label class="bx" >Площадь<span><input inputmode="decimal" id="area" value="50" autocomplete="off"><i>м²</i></span></label><label class="bx" >Цена за м²<span><input inputmode="decimal" id="sqmRate" value="200 000" autocomplete="off"><i>₽</i></span></label></div>
+<div class="two" id="sqm" hidden><label class="bx" >Площадь<span><input inputmode="decimal" id="area" placeholder="Например, 50" value="" autocomplete="off"><i>м²</i></span></label><label class="bx" >Цена за м²<span><input inputmode="decimal" id="sqmRate" placeholder="Цена метра" value="" autocomplete="off"><i>₽</i></span></label></div>
 <div class="two" id="downBox" hidden><label class="bx" >Доля первого взноса<span><input inputmode="decimal" id="downPct" value="30" autocomplete="off"><i>%</i></span></label><button class="plain" id="cashDown">Вводить в рублях</button></div>
 <label class="capitalFlag" id="capitalFlag"><input id="hasCapital" type="checkbox"><span>Есть материнский капитал<small>Если банк принимает маткапитал, включите его в сумму первого взноса. Повторно вычитать его не нужно.</small></span></label>
 <div class="two" id="pricing" hidden><label class="bx" >Изменение цены<select id="adjust"><option value="none">Без изменений</option><option value="plus">Наценка</option><option value="minus">Скидка</option></select></label><label class="bx" id="feeBox" hidden>От исходной цены<span><input inputmode="decimal" id="fee" value="0" autocomplete="off"><i>%</i></span></label><div id="net"><small>Цена по договору</small><b></b></div></div>
@@ -114,7 +114,7 @@
 <p class="program-info"><span id="eligibility"></span> <a id="rules" target="_blank" rel="noopener noreferrer">Условия программы</a></p>
 </div>
 
-<div class="two" id="combo" hidden><label class="tick"><input type="checkbox" id="splitLoan">Сумма сверх лимита по другой ставке</label><label class="bx" id="marketBox" hidden>Ставка сверх лимита<span><input inputmode="decimal" id="market" value="18" autocomplete="off"><i>%</i></span></label><p class="note" id="splitInfo"></p></div>
+<div class="two" id="combo" hidden><label class="tick"><input type="checkbox" id="splitLoan">Сумма сверх лимита по другой ставке</label><label class="bx" id="marketBox" hidden>Ставка сверх лимита<span><input inputmode="decimal" id="market" value="19" autocomplete="off"><i>%</i></span></label><p class="note" id="splitInfo"></p></div>
 <div class="field"><label for="years">Срок кредита</label><div><input id="years" value="20" inputmode="numeric" autocomplete="off"><span id="unit">лет</span></div><input aria-label="Срок кредита в годах" type="range" min="1" max="40" value="20"></div>
 <div class="field"><label for="rate">Годовая ставка</label><div><input id="rate" value="19" inputmode="decimal" autocomplete="off"><span>%</span></div><input aria-label="Годовая ставка в процентах" type="range" min="0" max="40" step="0.1" value="19"></div>
 
@@ -145,8 +145,8 @@
 
 <p id="error" role="alert"></p>
 <p class="hint" id="rateCaution">Ставка примерная. Банк может изменить условия с учетом индивидуальных особенностей заемщика.</p>
-<div id="finishBlock" hidden><button type="button" class="gold" id="finishDeal">Завершить расчет <svg><use href="#right"/></svg></button>
-<small>Уведомление в 2К Сделка содержит только цифры и условия. Документы соберет отдел сопровождения.</small></div>
+<div id="finishBlock" hidden><button type="button" class="gold" id="finishDeal">Сохранить в 2К <svg><use href="#right"/></svg></button>
+<small>После нажатия расчет сохранится в кабинете на 24 часа. Имя, телефон и документы не нужны.</small></div>
 <a id="trainingLink" hidden href="sales-training.html">Учебная анкета с документами</a>
 </div>
 <div class="receipt">

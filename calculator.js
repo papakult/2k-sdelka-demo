@@ -40,7 +40,7 @@
    };
   }
  }
- let policy=null,policyReset=false;
+ let policy=null,policyReset=false,lastFullPrice,exactPrice=false;
  let cfg,preview=false,mode='loan',firm='',demo=null,byPercent=false,perMetre=false,minDown;
  let current,baseQuote,own='',lastAuto=true,promoRate='16',drawRate='16';
  const isParts=()=>mode==='parts';
@@ -163,14 +163,17 @@
   for(const id of ['delayBox','nextBox'])show(id,split);
   show('stepBox',regular);show('firstBox',!regular);show('changeBox',steps);show('laterBox',steps);
   put('partInfo',regular?(split?'До второго взноса платежей нет. Затем остаток делится на равные части. ':'')+'Если срок не делится на интервал, последняя часть вносится в конце срока. Проценты не начисляются.':'В последний месяц вместо обычного платежа вносится весь остаток. Если регулярных платежей нет, введите 0.');
-  show('sqm',perMetre);show('downBox',byPercent);
+  const needArea=loan&&options.find(o=>o.checked).value==='crimea';
+  show('sqm',perMetre||needArea);
+  el('sqmRate').closest('label').hidden=!perMetre;
+  el('sqm').classList.toggle('areaOnly',needArea&&!perMetre);show('downBox',byPercent);
   put('metres',perMetre?'Ввести полную цену':'Цена за м²');
   el('metres').setAttribute('aria-expanded',String(perMetre));
   show('feeBox',val('adjust')!=='none');show('net',val('adjust')==='none');show('dealSum',val('adjust')!=='none');
  }
  function pricing(){
   const area=read('area'),square=read('sqmRate');
-  if(perMetre)set('price',area>0&&square>0&&area*square<=999999999?Math.round(Math.round(area*100)*Math.round(square*100)/100)/100:NaN);
+  if(perMetre&&!exactPrice)set('price',area>0&&square>0&&area*square<=999999999?Math.round(Math.round(area*100)*Math.round(square*100)/100)/100:NaN);
   const raw=read('price'),fee=val('adjust')==='none'?0:read('fee')*(val('adjust')==='plus'?1:-1);
   const price=fee<=100&&fee> -100?(Math.round(raw*100)+Math.round(Purchase.portion(raw,fee)*100))/100:NaN;
   const priceText=Number.isFinite(price)&&price>=100000&&price<=999999999?money(price):'Проверьте цену';
@@ -190,7 +193,7 @@
  function programme(c){
   const id=options.find(o=>o.checked).value,family=id==='family',standard=id==='standard',auto=id!=='own';
   const kind=val('kind'),key=family?'f'+val('children'):standard?'own':id;
-  const [normal,limitM=null,min=null]=id==='crimea'?[8,8,20.1]:cfg.rates[key],limit=limitM===null?null:limitM*1e6;
+  const [normal,limitM=null,min=null]=id==='crimea'?[8,8,20.1]:cfg.rates[key],limit=limitM===null?null:Math.min(id==='it'?9:Infinity,limitM)*1e6;
   put('standardHint',cfg.date?pct(cfg.rates.own[0])+' · усредненная':'Нет ставки');
   put('familyHint',!cfg.date?'Нет ставки':kind==='other'?'Уточните условия':pct(familyRate(c)));
   let rate=normal,note=Loans.conditions[id],warning='';
@@ -198,8 +201,7 @@
   show('afterBox',crimea&&read('years')>15);
   if(crimea){
    if(read('years')>15)note+=' С 16-го года показан сценарий по выбранной вами ставке. Фактическую ставку уточните в банке.';
-   if(perMetre&&read('sqmRate')>350000)warning='Для крымской ипотеки цена за м² не должна превышать 350 000 ₽.';
-   if(read('years')>30)warning='Для этого расчета выберите срок до 30 лет.';
+   warning=Purchase.eligibility({id,price:c.price,area:c.area,prior:val('priorLoan'),years:read('years')});
   }
   if(family){
    if(kind==='other'){
@@ -225,9 +227,15 @@
    set('rate',warning?NaN:rate);
   }else if(lastAuto)rateInput.value=own;
   lastAuto=auto;
-  show('family',family);show('rules',auto&&!standard);if(auto&&!standard)el('rules').href=Loans.sources[id];
+  for(const field of ['children','kind'])el(field).closest('label').hidden=!family;
+  const previous=el('priorLoan');
+  previous.parentElement.firstChild.textContent=crimea?'Заемщик уже получал ипотеку по другой федеральной программе?':'Раньше у семьи была льготная ипотека?';
+  previous.options[2].hidden=crimea&&previous.value!=='both';
+  previous.options[2].textContent=crimea?'Да, кредит погашен':'Да, погасили и родился еще ребенок';
+  previous.options[3].textContent=crimea?'Да':'Да, условия повтора не выполнены';
+  show('family',family||crimea);show('rules',auto&&!standard);if(auto&&!standard)el('rules').href=Loans.sources[id];
   put('eligibility',note+(auto&&!standard&&!crimea&&cfg.date?' Условия на '+cfg.date.split('-').reverse().join('.')+'.':''));
-  put('terms',!cfg.date?'Ставки не загрузились. Введите ставку банка.':warning?'Проверьте программу':standard?pct(rate)+' годовых · усредненная ставка':auto?pct(rate)+' годовых · до '+num(limitM)+' млн ₽ · взнос от '+pct(min):'Индивидуальные условия');
+  put('terms',!cfg.date?'Ставки не загрузились. Введите ставку банка.':warning?'Проверьте программу':standard?pct(rate)+' годовых · усредненная ставка':auto?pct(rate)+' годовых · до '+num(limit/1e6)+' млн ₽ · взнос от '+pct(min):'Индивидуальные условия');
   const over=auto&&!standard&&!warning&&Math.round(c.price*100)-Math.round(c.down*100)>Math.round(limit*100);
   const combo=over&&(family||id==='it');
   show('combo',combo);
@@ -240,7 +248,15 @@
     put('enough','Внести '+money(minDown));show('enough',true);
    }
   }
-  return {id,warning,family,auto,split,outside,limit,market:split?read('market'):null,name:Loans.names[id]+(standard?' · усредненная ставка':'')+(family?' · '+el('children').selectedOptions[0].text+' · '+familyKinds[kind]:'')};
+  if(id==='it'){
+   const issue=Purchase.eligibility({...c,id,years:read('years'),split,limit});
+   if(issue&&(!warning||read('years')>30||c.price-c.down>18e6))warning=issue;
+   if(c.price-c.down>18e6||split&&c.price-c.down<9150000){
+    minDown=Purchase.minimumDown(c.price,min,c.price-c.down>18e6&&split?18e6:limit,false);
+    put('enough','Внести '+money(minDown));show('enough',true);
+   }
+  }
+  return {id,prior:val('priorLoan'),warning,family,auto,split,outside,limit,market:split?read('market'):null,name:Loans.names[id]+(standard?' · усредненная ставка':'')+(family?' · '+el('children').selectedOptions[0].text+' · '+familyKinds[kind]:'')};
  }
  function readDeal(){
   setup();
@@ -405,7 +421,7 @@
   compare();
  }
  function summary(c){
-  const lines=[c.place,c.label,c.byMetre?'Площадь '+num(c.area)+' м², цена за м² '+money(c.sqmRate)+'.':'','Стоимость '+money(c.raw)+(c.fee?', '+(c.fee>0?'наценка ':'скидка ')+pct(Math.abs(c.fee))+', по договору '+money(c.price):'')+'.',
+  const lines=[c.place,c.label,c.byMetre||c.id==='crimea'?'Площадь '+num(c.area)+' м², цена за м² '+money(c.price/c.area)+'.':'','Стоимость '+money(c.raw)+(c.fee?', '+(c.fee>0?'наценка ':'скидка ')+pct(Math.abs(c.fee))+', по договору '+money(c.price):'')+'.',
    'Взнос '+money(c.down)+' ('+pct(c.share)+').'+(c.capital?' В том числе маткапитал '+money(c.capital)+'.':''),
    !extended?'Маткапитал во взносе: '+(c.hasCapital?'есть':'нет')+'.':'',
    c.policy?'В расходах страховка на первый год, '+c.policy.name+', '+c.policy.titles.toLowerCase()+', '+money(c.policy.amount)+(c.policy.manual?' (введенная цена).':' (ориентир).'):'',
@@ -423,11 +439,11 @@
  const formItems=all('#mortgage .fields input:not([type=range]),#mortgage .fields select');
  const numberFields=formItems.filter(x=>x.tagName==='INPUT'&&x.type==='text'&&x.id!=='project');
  function snapshot(){
-  return {policy,policyReset,mode,firm,demo,presetUsed,perMetre,byPercent,own,promoRate,drawRate,lastAuto,values:formItems.map(i=>['checkbox','radio'].includes(i.type)?i.checked:i.value)};
+  return {policy,policyReset,mode,firm,demo,presetUsed,lastFullPrice,exactPrice,perMetre,byPercent,own,promoRate,drawRate,lastAuto,values:formItems.map(i=>['checkbox','radio'].includes(i.type)?i.checked:i.value)};
  }
  function restore(s){
   resetFirm(s.firm);
-  ({policy,policyReset,mode,demo,presetUsed,byPercent,perMetre,own,promoRate,drawRate,lastAuto}=s);
+  ({policy,policyReset,mode,demo,presetUsed,lastFullPrice,exactPrice,byPercent,perMetre,own,promoRate,drawRate,lastAuto}=s);
   formItems.forEach((input,i)=>{
    if(['checkbox','radio'].includes(input.type))input.checked=s.values[i];
    else input.value=s.values[i];
@@ -444,7 +460,7 @@
   mode='loan';perMetre=byPercent=false;lastAuto=true;resetFirm(initialFirm());
   drawRate=promoRate='16';own=num(cfg.rates.own[0]);
   el('children').value='2';$('.costs').open=false;
-  set('afterRate',cfg.rates.own[0]);
+  set('afterRate',cfg.rates.own[0]);set('market',cfg.rates.own[0]);
   const requested=query.get('program');
   choose(!cfg.date?'own':options.some(i=>i.value===requested&&!i.disabled)?requested:manager||requested?'standard':'family');
   if(Object.hasOwn(Purchase.modes,query.get('mode')))setMode(query.get('mode'));
@@ -464,6 +480,8 @@
   if(input.id==='policyCost'){policy=null;policyReset=false}
   if(input.id==='offerPick'&&policy){policy=null;policyReset=true;set('policyCost',0)}
   if(input===priceInput)perMetre=false;
+  if(input.id==='area'||input.id==='sqmRate')exactPrice=false;
+  if(perMetre&&input===el('area')&&!val('sqmRate').trim()&&read('area')>0&&lastFullPrice>0)set('sqmRate',lastFullPrice/read('area'));
   if(input.name==='program'||input===el('offerPick'))el('okArea').checked=false;
   if(input===downInput)byPercent=false;
   if(input===el('offerPick')){discardPreset();resetFirm(val('offerPick'))}
@@ -492,7 +510,11 @@
  });
  el('enough').onclick=()=>{byPercent=false;set('down',minDown);refresh()};
  el('metres').onclick=()=>{
-  if(!perMetre&&read('price')>0&&read('area')>0)set('sqmRate',read('price')/read('area'));
+  if(!perMetre){
+   lastFullPrice=read('price');
+   exactPrice=lastFullPrice>0;
+   if(exactPrice&&read('area')>0)set('sqmRate',lastFullPrice/read('area'));
+  }else if(!val('price').trim()&&lastFullPrice>0)set('price',lastFullPrice);
   perMetre=!perMetre;refresh();if(perMetre)el('area').focus();
  };
  all('[data-pct]').forEach(b=>b.onclick=()=>{byPercent=true;set('downPct',Number(b.dataset.pct));removeExample();refresh()});

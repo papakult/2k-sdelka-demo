@@ -53,11 +53,29 @@ const Purchase=(()=>{
   }
   return rows;
  }
+ function eligibility({id,price,area,prior,years,down,split,limit}){
+  if(id==='crimea'){
+   if(!(area>0))return 'Введите площадь квартиры, чтобы проверить цену за квадратный метр.';
+   if(cents(price)>350000*cents(area))return 'Для крымской ипотеки цена за м² не должна превышать 350 000 ₽.';
+   if(prior!=='none')return prior?'При прежнем участии в другой федеральной ипотечной программе расчет под 8% недоступен.':'Уточните, получал ли заемщик ипотеку по другой федеральной программе.';
+   if(years>30)return 'Для этого расчета выберите срок до 30 лет.';
+  }
+  if(id==='it'){
+   if(years>30)return 'Для ИТ-ипотеки выберите срок до 30 лет.';
+   const debt=cents(price)-cents(down);
+   if(debt>1800000000)return 'Лимит ИТ-ипотеки с рыночной частью 18 млн ₽. Увеличьте взнос или уменьшите цену.';
+   if(split&&debt<915000000)return 'В ВТБ комбинированная ИТ-ипотека начинается с 9,15 млн ₽. Увеличьте взнос до льготного лимита или уточните условия банка.';
+   if(!split&&debt>900000000)return 'Для суммы свыше 9 млн ₽ нужна рыночная часть.';
+   if(split&&limit>9000000)return 'Проверьте лимит льготной части ИТ-ипотеки.';
+  }
+  return '';
+ }
  function mortgage(c,p){
   const n=c.years*12;
   if(!period(c.years,40))throw Error('Укажите срок от 1 до 40 лет.');
   if(!rate(c.rate))throw Error('Укажите ставку от 0 до 100%.');
   if(c.mode==='loan'){
+   const issue=eligibility(c);if(issue)throw Error(issue);
    if(c.id==='crimea'&&n>180){
     if(!rate(c.afterRate))throw Error('Проверьте ставку с 16-го года.');
     return mortgage({...c,mode:'promo',duration:180,early:c.rate,rate:c.afterRate},p);
@@ -108,6 +126,6 @@ const Purchase=(()=>{
     return [month,(body+part)/100,part/100,body/100,rest/100];
   });
  }
- return {modes,read,portion,minimumDown,calculate,schedule};
+ return {modes,read,portion,minimumDown,calculate,schedule,eligibility};
 })();
 if(typeof module!=='undefined')module.exports=Purchase;

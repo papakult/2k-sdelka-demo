@@ -297,3 +297,4 @@
  #programs .steps-loan .primaryLoan{padding:10px 8px;gap:5px 2px;font-size:13px}
  #programs .primaryLoan b{font-size:12px}
 }
+#mortgage #sqm.areaOnly{grid-template-columns:1fr}
