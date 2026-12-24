@@ -170,6 +170,7 @@ else (async()=>{
    update();
  }
  function reset(){
+   TrainingIntake.clear();
    policy=null;savedDown=null;
    get('debts').value='';get('copyFallback').hidden=true;get('cleanLink').value='';
    get('contract').min=get('contract').value=Sales.today();
