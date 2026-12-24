@@ -17,6 +17,7 @@
  const fields=all('#mortgage .field'),ranges=all('#mortgage input[type=range]');
  const options=all('input[name=program]'),choose=id=>options.find(o=>o.value===id).checked=true;
  const query=new URLSearchParams(location.search);
+ let policy=null,policyReset=false;
  let cfg,preview=false,mode='loan',firm='',demo=null,byPercent=false,perMetre=false,minDown;
  let current,baseQuote,own='',lastAuto=true,promoRate='16',drawRate='16';
  const isParts=()=>mode==='parts';
@@ -61,6 +62,8 @@
    baseQuote=null;put('keep','Сравнить два варианта');
   }
   if(!active(firm)){
+   el('policy-dialog')?.close();
+   if(policy){policy=null;policyReset=true;set('policyCost',0)}
    discardPreset();resetFirm(initialFirm());
    put('offerNote','Список обновился. Проверьте условия расчета.');show('offerNote',true);
   }else{
@@ -214,12 +217,20 @@
   if(!Number.isFinite(c.price))throw Error('Проверьте наценку или скидку. Скидка должна быть меньше 100%.');
   if(byPercent&&!(read('downPct')<100))throw Error('Взнос в процентах должен быть меньше 100%.');
   if(pr.warning)throw Error(pr.warning);
+  if(policy){
+   const sum=(Math.round(c.price*100)-Math.round(c.down*100))/100;
+   if(isParts()||sum>0){
+    policy=isParts()?null:Policy.reprice(policy,sum);
+    set('policyCost',policy?.amount||0);
+    policyReset=!policy;
+   }
+  }
   const extra=all('.extra').reduce((sum,x)=>sum+(x.value.trim()?Purchase.read(x.value):0),0);
   const capital=val('capital').trim()?read('capital'):0;
   const args={mode,years,byMetre:perMetre,sqmRate:read('sqmRate'),rate:read('rate'),duration:read('duration'),draw:read('draw'),only:el('only').checked,early:read('early'),
    months:read('months'),step:Number(val('step')),style:val('stylePay'),first:read('first'),later:read('later'),change:read('change'),
    delay:read('delay'),next:Purchase.portion(c.price,read('nextPct')),extra,capital,place:pr.outside?'Расчет для подходящей территории вне выбранного города':title(),sample:demo?.company,...c,...pr};
-  return Purchase.calculate(args);
+  return {...Purchase.calculate(args),policy};
  }
 
  function explain(c){
@@ -302,7 +313,21 @@
   const insurance=el('policyLink');
   if(insurance){
    insurance.hidden=isParts()||!c;
-   insurance.href='strahovanie.html#policy'+(c&&!isParts()?'?sum='+c.principal.toFixed(2):'');
+   const city=selected()?.city==='kr'?'krasnodar':'sochi';
+   insurance.href='strahovanie.html#policy'+(c&&!isParts()?'?sum='+c.principal.toFixed(2)+'&city='+city:'');
+   insurance.textContent=policy?'Изменить страховку':'Рассчитать страховку';
+   show('policyBadge',!!c&&!isParts()&&!!(policy||policyReset));
+   put('policyBadge',policy?policy.name+' · '+money(policy.amount)+' за первый год'+(policy.manual?'':' (ориентир)'):'Сумма изменилась. Выберите полис заново.');
+   insurance.onclick=e=>{
+    if(!current||isParts()||e.metaKey||e.ctrlKey||e.shiftKey||typeof Policy==='undefined')return;
+    e.preventDefault();
+    const sum=current.principal;
+    Policy.open({sum,city:policy?.city||city,previous:policy,accept:q=>{
+     if(!current||current.principal!==sum||isParts())return;
+     policy=q;policyReset=false;
+     set('policyCost',q?.amount||0);refresh();
+    }});
+   };
   }
   show('interestLine',!isParts());show('breakdown',!!c);
   for(const [id,value] of Object.entries({principal:c?.principal,contract:c?.price,interest:c?.interest,initial:c?.initial,total:isParts()?c?.price-c?.raw:c?.total,overall:c?.cost})){
@@ -322,6 +347,7 @@
  function summary(c){
   const lines=[c.place,c.label,c.byMetre?'Площадь '+num(c.area)+' м², цена за м² '+money(c.sqmRate)+'.':'','Стоимость '+money(c.raw)+(c.fee?', '+(c.fee>0?'наценка ':'скидка ')+pct(Math.abs(c.fee))+', по договору '+money(c.price):'')+'.',
    'Взнос '+money(c.down)+' ('+pct(c.share)+').'+(c.capital?' В том числе маткапитал '+money(c.capital)+'.':''),
+   c.policy?'В расходах страховка на первый год, '+c.policy.name+', '+c.policy.titles.toLowerCase()+', '+money(c.policy.amount)+(c.policy.manual?' (введенная цена).':' (ориентир).'):'',
    'Расходы '+money(c.extra)+'. Своих денег на старте '+money(c.initial)+'.',
    (c.mode==='parts'?'Остаток':'Кредит')+' '+money(c.principal)+'.',
    c.headline+' · '+visiblePay(c),...c.phases.map(p=>p.join(' · ')),c.alert,c.detail];
@@ -336,17 +362,18 @@
  const formItems=all('#mortgage .fields input:not([type=range]),#mortgage .fields select');
  const numberFields=formItems.filter(x=>x.tagName==='INPUT'&&x.type==='text'&&x.id!=='project');
  function snapshot(){
-  return {mode,firm,demo,presetUsed,perMetre,byPercent,own,promoRate,drawRate,lastAuto,values:formItems.map(i=>['checkbox','radio'].includes(i.type)?i.checked:i.value)};
+  return {policy,policyReset,mode,firm,demo,presetUsed,perMetre,byPercent,own,promoRate,drawRate,lastAuto,values:formItems.map(i=>['checkbox','radio'].includes(i.type)?i.checked:i.value)};
  }
  function restore(s){
   resetFirm(s.firm);
-  ({mode,demo,presetUsed,byPercent,perMetre,own,promoRate,drawRate,lastAuto}=s);
+  ({policy,policyReset,mode,demo,presetUsed,byPercent,perMetre,own,promoRate,drawRate,lastAuto}=s);
   formItems.forEach((input,i)=>{
    if(['checkbox','radio'].includes(input.type))input.checked=s.values[i];
    else input.value=s.values[i];
   });
  }
  function reset(){
+  policy=null;policyReset=false;
   formItems.forEach(x=>{
    if(x.tagName==='SELECT')x.selectedIndex=0;
    else if(x.type==='checkbox'||x.type==='radio')x.checked=x.defaultChecked;
@@ -370,6 +397,8 @@
   demo=null;
  }
  function update(input){
+  if(input.id==='policyCost'){policy=null;policyReset=false}
+  if(input.id==='offerPick'&&policy){policy=null;policyReset=true;set('policyCost',0)}
   if(input===priceInput)perMetre=false;
   if(input.name==='program'||input===el('offerPick'))el('okArea').checked=false;
   if(input===downInput)byPercent=false;

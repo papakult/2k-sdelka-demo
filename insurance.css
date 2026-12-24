@@ -1,29 +1,103 @@
-#policy{display:grid;grid-template-columns:1fr 1.24fr;gap:6%;align-items:start;scroll-margin-top:12px}
-#policy [hidden]{display:none}
+#policy{--ink:#132a3c;--gold:#edce9f;--muted:#52636d;--line:#d5d9d7;display:grid;grid-template-columns:1fr 1.12fr;gap:clamp(20px,4vw,70px);align-items:start;color:var(--ink);scroll-margin-top:8px;line-height:1.45}
+#policy [hidden],#policyLink[hidden],#policyBadge[hidden]{display:none!important}
 #policy>*{min-width:0}
-#policy h2{font-size:clamp(31px,3.3vw,53px);margin-bottom:20px}
-#policy p,#policy label{font-size:14px}
-#policy label{display:block;color:#465768;font-weight:650}
-#policy input:not([type=checkbox]){width:100%;display:block;border:1px solid #c8c9c4;padding:10px 12px;border-radius:10px;background:white;font-size:16px;min-height:46px;color:var(--ink);margin-top:5px}
-#policy .switcher{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
-#policy .switcher button,#ins-risks label{background:white;border:1px solid var(--line);border-radius:24px;padding:10px 15px;min-height:44px;font-weight:650;font-size:14px}
-#policy .switcher [aria-pressed=true]{color:white;background:var(--ink);border-color:var(--ink)}
-#ins-risks{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0}
-#ins-risks label{display:flex;align-items:center;gap:7px;cursor:pointer}
+#policy h2{font-size:clamp(29px,3vw,49px);padding:0;margin:0 0 18px}
+#policy h3{font:400 28px/1.3 Prata,Georgia,serif;letter-spacing:-.03em;font-size:clamp(22px,2vw,31px);padding:0;margin:0}
+#policy p,#policy label{font-size:14px;color:var(--muted);margin:0}
+#policy button,#policy input,#policy select{font-family:Manrope,sans-serif}
+#policy button{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;border:none;background:none;min-height:44px;font-size:14px;font-weight:700;color:inherit;padding:0;text-decoration:none}
+#policy button:disabled{opacity:.55;cursor:default}
+#policy label{display:block;color:#465768;font-weight:650;min-width:0}
+#policy input:not([type=checkbox]),#policy select{display:block;width:100%;margin-top:5px;border:1px solid #c8c9c4;padding:10px;border-radius:10px;background:white;min-height:49px;font-size:16px;color:var(--ink);font-weight:650}
+#policy .pol-mode{display:flex;gap:5px;background:#e8e8e3;border-radius:32px;padding:4px;margin:0 0 18px}
+#policy .pol-mode button{flex:1;border-radius:32px}
+#policy .pol-mode [aria-pressed=true]{color:white;background:var(--ink)}
+.pol-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#ins-risks{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#policy #ins-risks label{background:white;border:1px solid var(--line);border-radius:24px;padding:8px 14px;min-height:44px;display:flex;align-items:center;gap:7px;cursor:pointer}
 #ins-risks input{accent-color:var(--ink);width:18px;height:18px;margin:0}
-#ins-basis{margin-top:18px}
-#policy #ins-sum{font-size:23px}
-.policy-row{border:1px solid var(--line);border-radius:18px;background:#fff;margin:0 0 12px;padding:18px 22px}
-.policy-row.best{border-color:#ad7537;background:#f8ecd9}
-.policy-prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(86px,100%),1fr));gap:10px}
-.policy-name{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-bottom:10px}
-#policy .policy-name input{font-weight:700;width:54%;margin:0}
-#policy .policy-name input:read-only{background:transparent;border:none;padding:0}
-.policy-name b{font-size:clamp(16px,1.3vw,23px);text-align:right}
-.policy-total{padding:24px;border-radius:18px;background:var(--ink);color:white;overflow-wrap:anywhere}
-#ins-low{font:400 clamp(30px,3vw,50px)/1.3 Prata,serif;color:var(--gold);display:block;margin:10px 0}
-#policy .policy-total p{color:#d5e0e9}
-#policy .gold{margin-top:18px}
-#policy .source{margin-top:13px;font-size:13px}
-.policy-link{display:flex;min-height:44px;font-size:14px;text-decoration:underline;text-underline-offset:4px;margin-top:8px}
-@media(max-width:850px){#policy{display:flex;flex-direction:column;gap:8px;width:92%}#policy>*{width:100%}.policy-row{padding:13px}.policy-prices{gap:6px}#policy .policy-prices input{padding:8px}#policy label{font-size:13px}#policy .switcher button,#ins-risks label{padding:9px 10px;font-size:13px}.policy-total{padding:20px}#policy .gold{width:100%}}
+.policy-total{padding:23px;border-radius:18px;background:var(--ink);color:white;margin-top:18px;overflow-wrap:anywhere}
+#ins-low{font:400 clamp(30px,3.2vw,46px)/1.2 Prata,serif;color:var(--gold);display:block;margin:10px 0}
+#policy .policy-total p{color:#d5e0e9;margin-top:5px}
+#policy .policy-total>span{font-size:14px}
+#policy #ins-ask{background:var(--gold);border-radius:30px;font-size:15px;color:var(--ink);padding:11px 20px;min-height:50px;margin-top:15px;width:100%}
+#policy #pol-clear{margin:8px 0 -7px;width:100%}
+#policy .pol-source,#policy .pol-note{margin-top:13px;font-size:13px;line-height:1.6;color:var(--muted)}
+#policy .pol-source a,#policy #pol-copy{color:#815220;text-decoration:underline;text-underline-offset:3px}
+#policy #pol-text{width:100%;padding:12px;min-height:190px;font:inherit}
+.pol-head,.policy-name{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pol-head{margin-bottom:15px}
+#ins-count{color:#805729;font-weight:650;font-size:13px;white-space:nowrap}
+#policy .pol-option,.policy-row{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:15px;background:#fff;margin-bottom:10px;padding:17px;width:100%;text-align:left}
+#policy .pol-option:before{content:'';flex:none;width:16px;height:16px;border:1px solid #aeb8bf;border-radius:50%;background:white}
+#policy .pol-option[aria-pressed=true]:before{background:#865721;box-shadow:inset 0 0 0 3px #fff;border-color:#865721}
+#policy .pol-option[aria-pressed=true],.policy-row.best{border-color:#ad7537;background:#f8ecd9}
+#policy .pol-option:hover{border-color:#ad7537}
+.pol-company{flex:1;min-width:0;overflow-wrap:anywhere}
+.pol-company b,.pol-price b{font-size:16px}
+.pol-price{text-align:right;max-width:48%;overflow-wrap:anywhere}
+.pol-company small,.pol-price small{display:block;font-size:13px;font-weight:550;margin-top:4px;color:#51616d}
+.pol-option[aria-pressed=true] .pol-price small{color:#785021;font-weight:700}
+.policy-row{display:block;padding:14px}
+#policy .policy-name input{margin:0 0 6px;width:57%;font-weight:700}
+.policy-prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(88px,100%),1fr));gap:7px}
+.policy-name b{font-size:15px;text-align:right}
+#policy-dialog{border:0;background:#f8f6f1;color:#132a3c;border-radius:22px;width:min(96vw,1080px);max-height:92vh;max-height:92dvh;padding:0;overscroll-behavior:contain}
+#policy-dialog::backdrop{background:#0b1c2cd9}
+body:has(#policy-dialog[open]){overflow:hidden}
+.pol-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;background:#132a3c;padding:6px 26px;color:white}
+.pol-bar strong{font:21px Prata,serif}
+.pol-bar button{color:var(--gold);min-height:44px;font-weight:700;font-size:14px}
+#policy-dialog #policy{padding:26px;gap:28px}
+#policy-dialog #policy h2{font-size:30px}
+#policy-dialog #policy #ins-sum{background:#ecece8}
+#policyBadge{margin:10px 0;font-size:14px;text-align:center;overflow-wrap:anywhere}
+#policyBadge button,#salePolicy{font-size:14px;color:inherit;text-decoration:underline;text-underline-offset:4px;min-height:44px}
+#salePolicy{color:var(--gold);text-align:left;display:block}
+#salePolicyPrice{font-size:14px;color:#efdfc5}
+#policyLink.policy-link:not([hidden]){border:1px solid var(--line);border-radius:26px;text-decoration:none;font-weight:700;background:white;color:#132a3c;width:100%;padding:12px}
+@media(max-width:900px){
+ #policy{display:flex;flex-direction:column;gap:22px;width:min(92%,590px);margin:auto}
+ #policy>*{width:100%}#policy-dialog{width:min(97vw,618px)}#policy-dialog #policy{padding:18px 14px;width:100%;gap:20px}
+ .pol-bar{padding:5px 16px}
+ #policy .pol-fields{gap:7px}#policy label,#policy .pol-mode button{font-size:13px}
+ #policy .pol-option{padding:13px 10px;gap:8px}
+ .pol-company b,.pol-price b{font-size:14px}.pol-company small,.pol-price small{font-size:12px}
+ #policy #ins-risks label{padding:7px 10px}
+ .policy-total{padding:18px}
+ #policy select,#policy input:not([type=checkbox]){padding-inline:7px}
+ #policy #ins-sum{font-size:16px}
+ #policy #ins-intro{font-size:13px}
+ .pol-head{margin-bottom:9px}
+}
+@media(max-width:410px){
+ #policy .pol-fields{grid-template-columns:100%}
+ #policy .pol-fields label:first-child{display:flex;align-items:center;gap:14px}
+ #policy select{margin:0;flex:1;min-height:44px}
+ #policy .pol-option{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto auto;gap:3px 8px}
+ #policy .pol-option:before{grid-column:1;grid-row:1/3}
+ .pol-company,.pol-price{display:contents}
+ .pol-company b,.pol-company small{grid-column:2}
+ .pol-price b,.pol-price small{grid-column:3;text-align:right;max-width:112px;overflow-wrap:anywhere}
+ .pol-price b,.pol-company b{grid-row:1}.pol-price small,.pol-company small{grid-row:2}
+ .policy-name{flex-wrap:wrap}
+}
+@media print{#policy-dialog,#salePolicy,#policyLink,#policyBadge button{display:none!important}}
+@media(max-width:900px){
+ #policy .pol-input{display:contents}
+ #policy .pol-input>*{width:100%;min-width:0}
+ #policy.wrap{padding-top:32px}
+ #policy .pol-input h2{width:auto}
+ #policy,#policy-dialog #policy{gap:12px}
+ #policy h2,#policy .pol-mode,#policy #ins-risks{margin:0}
+ #policy .pol-right{order:1}
+ #policy .policy-total{order:2;margin:0}
+ #policy .pol-source{order:3;margin:0}
+ #policy .pol-head{margin-top:5px}
+ #policy .pol-option{min-height:64px}
+ #policy .pol-note{margin-top:8px}
+ #policy .policy-total{scroll-margin:64px}
+}
+
+#policy .pol-option:focus-visible,#policy button:focus-visible{outline:3px solid #aa742e;outline-offset:3px}
+#policy #pol-reset{font-size:13px;font-weight:650;color:#855021}

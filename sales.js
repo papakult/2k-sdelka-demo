@@ -45,6 +45,7 @@ else (async()=>{
  const value=id=>Purchase.read(get(id).value,id==='years');
  const set=(id,x)=>get(id).textContent=x;
  const formatted=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2});
+ let policy=null;
  let cfg=null,preference='',current=null,changed=false;
  const canSubmit=location.hostname==='papakult.github.io';
  get('jump').onclick=()=>get('quote').scrollIntoView({block:'start'});
@@ -85,6 +86,11 @@ else (async()=>{
        alt.textContent=family?'Стандартная ипотека · '+money(result.standard.monthly):'Семейная ипотека · '+money(result.family.monthly);
        alt.onclick=()=>{preference=family?'standard':'family';update()};
      }
+     const prior=policy;
+     policy=Policy.reprice(policy,c.principal);
+     get('salePolicyPrice').hidden=!policy&&!prior;
+     set('salePolicyPrice',policy?policy.name+' · '+money(policy.amount)+' за первый год'+(policy.manual?'':' (ориентир)')+'. Со взносом на старте '+money(d.down+policy.amount)+'. В заявку не передается.':'Сумма изменилась. Уточните цену полиса заново.');
+     set('salePolicy',policy?'Изменить страховку':'Рассчитать страховку');
      current={...d,place:get('place').textContent,program:name,monthly:c.monthly,rate:c.rate,principal:c.principal,last:c.last};
    }catch(e){set('program','Проверьте поля');set('payment','');set('later','');set('error',e.message)}
    get('numbers').hidden=!current;get('error').hidden=!!current;get('next').disabled=!current||!canSubmit;
@@ -94,6 +100,7 @@ else (async()=>{
  }
  function edit(){changed=true;preference='';update()}
  function reset(){
+   policy=null;
    changed=false;preference='';get('children').replaceChildren();
    for(const id of ['price','down','income','years'])get(id).value=get(id).defaultValue;
    get('market').value=formatted(cfg?.rates.own[0]??12);
@@ -134,6 +141,10 @@ else (async()=>{
  set('stamp',cfg?'Ставка банка приведена для примера. Таблица льготных ставок от '+cfg.date.split('-').reverse().join('.')+'.':'Без связи доступна только стандартная ипотека. Ставка для примера.');
  get('questions').inert=false;reset();
  window.addEventListener('pageshow',e=>{if(e.persisted)reset()});
+ get('salePolicy').onclick=()=>{
+   if(!current)return;
+   Policy.open({sum:current.principal,city:policy?.city||'sochi',previous:policy,accept:q=>{policy=q;update()}});
+ };
  get('next').onclick=()=>{
    update();
    if(!current||!canSubmit)return;

@@ -12,7 +12,9 @@
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="sales.css?v=2">
 <script defer src="loans.js?v=6"></script><script defer src="purchase.js?v=1"></script><script defer src="offers.js?v=1"></script>
-<script defer src="intake.js?v=1"></script><script defer src="sales.js?v=2"></script>
+<link rel="stylesheet" href="insurance.css?v=2">
+<script defer src="policy-source.js?v=1"></script><script defer src="insurance.js?v=2"></script>
+<script defer src="intake.js?v=1"></script><script defer src="sales.js?v=3"></script>
 </head>
 <body>
 <header><div class="wrap top"><a class="brand" href="index.html"><img src="assets/mark.svg" alt="">2К Сделка</a><button id="restart">Новый расчет</button></div>
@@ -51,7 +53,9 @@
 <div id="numbers">
 <dl><div><dt>Сумма кредита</dt><dd id="amount"></dd></div><div><dt>Ставка в год</dt><dd id="interest"></dd></div><div><dt>Доля дохода</dt><dd id="share"></dd></div></dl>
 <p id="reason"></p>
-<button id="alternative"></button></div>
+<button id="alternative"></button>
+<button id="salePolicy">Рассчитать страховку</button>
+<p id="salePolicyPrice" hidden aria-live="polite"></p></div>
 <p role="alert" id="error" hidden></p>
 <button id="next" class="action" disabled>Сформировать заявку <svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
 </div>

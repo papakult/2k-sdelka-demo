@@ -14,7 +14,9 @@
 <link rel="stylesheet" href="style.css?v=3">
 <link rel="stylesheet" href="purchase.css?v=5">
 <script defer src="loans.js?v=6"></script><script defer src="purchase.js?v=1"></script><script defer src="offers.js?v=1"></script><script defer src="companies.js?v=2"></script>
-<script defer src="app.js?v=5"></script><script defer src="calculator.js?v=4"></script>
+<script defer src="app.js?v=5"></script><link rel="stylesheet" href="insurance.css?v=2">
+<script defer src="policy-source.js?v=1"></script><script defer src="insurance.js?v=2"></script>
+<script defer src="calculator.js?v=5"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -96,7 +98,7 @@
 <p>Если банк учитывает маткапитал, включите его в первый взнос и укажите здесь. Покажем, сколько нужно своих денег.</p>
 <label>Маткапитал во взносе <input class="money" id="capital" value="0" inputmode="decimal"> ₽</label><p>Разовые расходы добавятся к взносу и не войдут в кредит.</p>
 <label>Оценка объекта <input class="extra" inputmode="numeric" value="0"> ₽</label>
-<label>Страхование <input class="extra" inputmode="numeric" value="0"> ₽</label>
+<label>Страхование <input id="policyCost" class="extra" inputmode="numeric" value="0"> ₽</label>
 <label>Оформление и другие услуги <input class="extra" inputmode="numeric" value="0"> ₽</label>
 </details>
 
@@ -115,6 +117,7 @@
 <div class="quoteActions"><button id="schedule"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v18H4zM4 9h16M4 15h16M10 9v12"/></svg>График</button><button id="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 11H4v10h16V11h-3"/></svg>Поделиться</button></div>
 <button class="gold" id="discuss">Обсудить расчет <svg><use href="#diagonal"/></svg></button>
 </div>
+<div id="policyBadge" hidden aria-live="polite"></div>
 <a class="policy-link" id="policyLink" href="strahovanie.html#policy">Рассчитать страховку</a>
 <div class="compare"><button id="keep"><svg><use href="#plus"/></svg>Сравнить два варианта</button><div id="diff" hidden aria-live="polite"></div></div>
 </div></div>
