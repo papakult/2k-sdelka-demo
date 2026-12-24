@@ -12,11 +12,11 @@
 <link rel="preload" href="assets/hero.webp" as="image">
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="style.css?v=3">
-<link rel="stylesheet" href="purchase.css?v=5">
-<script defer src="loans.js?v=6"></script><script defer src="purchase.js?v=1"></script><script defer src="offers.js?v=1"></script><script defer src="companies.js?v=2"></script>
+<link rel="stylesheet" href="purchase.css?v=6">
+<script defer src="loans.js?v=6"></script><script defer src="purchase.js?v=2"></script><script defer src="offers.js?v=1"></script><script defer src="companies.js?v=2"></script>
 <script defer src="app.js?v=5"></script><link rel="stylesheet" href="insurance.css?v=2">
 <script defer src="policy-source.js?v=1"></script><script defer src="insurance.js?v=2"></script>
-<script defer src="calculator.js?v=5"></script>
+<script defer src="calculator.js?v=6"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -77,6 +77,16 @@
 </div>
 <p id="offerNote" class="note" hidden></p>
 <div id="exampleLine" hidden><button id="showExamples" aria-haspopup="dialog">Пример рассрочки</button><p id="applied" hidden></p></div>
+<div id="programs">
+<div class="steps-loan" role="radiogroup" aria-label="Программа ипотеки">
+<label class="primaryLoan family-option"><input name="program" value="family" aria-describedby="familyHint" type="radio" checked aria-label="Семейная ипотека"><span>Семейная <span class="loanSuffix">ипотека</span></span><b id="familyHint"></b></label>
+<label class="primaryLoan standard-option"><input name="program" value="standard" aria-describedby="standardHint" type="radio" aria-label="Стандартная ипотека"><span>Стандартная <span class="loanSuffix">ипотека</span></span><b id="standardHint"></b></label>
+<label><input name="program" value="it" type="radio">ИТ-ипотека</label>
+<label><input name="program" value="rural" type="radio">Сельская</label>
+<label><input name="program" value="east" type="radio">ДВ и Арктика</label>
+<label><input name="program" value="own" type="radio">Своя ставка</label>
+</div>
+</div>
 <div class="field"><label for="price">Цена квартиры</label><div><input id="price" value="10 000 000" inputmode="numeric" autocomplete="off"><span>₽</span></div><input aria-label="Цена квартиры в рублях" type="range" min="100000" max="50000000" step="100000" value="10000000"></div>
 <div class="field"><label for="down">Первый взнос</label><div><input id="down" value="3 000 000" inputmode="numeric" autocomplete="off"><span>₽</span><button id="pct" type="button" aria-label="Изменить взнос в процентах">30%</button></div><input aria-label="Первый взнос в рублях" type="range" min="0" max="10000000" step="10000" value="3000000"></div>
 
@@ -86,15 +96,7 @@
 <div class="two" id="downBox" hidden><label class="bx" >Доля первого взноса<span><input inputmode="decimal" id="downPct" value="30" autocomplete="off"><i>%</i></span></label><button class="plain" id="cashDown">Вводить в рублях</button></div>
 <div class="two" id="pricing"><label class="bx" >Изменение цены<select id="adjust"><option value="none">Без изменений</option><option value="plus">Наценка</option><option value="minus">Скидка</option></select></label><label class="bx" id="feeBox" hidden>От исходной цены<span><input inputmode="decimal" id="fee" value="0" autocomplete="off"><i>%</i></span></label><div id="net"><small>Цена по договору</small><b></b></div></div>
 <div id="dealSum" hidden></div>
-<div id="programs">
-<div class="steps-loan" role="radiogroup" aria-label="Программа ипотеки">
-<label><input name="program" value="family" type="radio" checked>Семейная ипотека</label>
-<label class="standard-option"><input name="program" value="standard" type="radio">Стандартная ипотека</label>
-<label><input name="program" value="it" type="radio">ИТ-ипотека</label>
-<label><input name="program" value="rural" type="radio">Сельская</label>
-<label><input name="program" value="east" type="radio">ДВ и Арктика</label>
-<label><input name="program" value="own" type="radio">Своя ставка</label>
-</div>
+<div id="programDetails">
 <label class="tick" id="otherArea" hidden><input type="checkbox" id="okArea">Рассчитать для подходящей территории вне выбранного города</label>
 <div id="family">
 <label>Дети до 18 лет<select id="children"><option value="1">Один ребенок</option><option value="2" selected>Двое детей</option><option value="3">Трое детей</option><option value="4">Четверо детей</option><option value="5">Пять и больше</option></select></label>
@@ -108,6 +110,9 @@
 <div class="field"><label for="years">Срок кредита</label><div><input id="years" value="20" inputmode="numeric" autocomplete="off"><span id="unit">лет</span></div><input aria-label="Срок кредита в годах" type="range" min="1" max="40" value="20"></div>
 <div class="field"><label for="rate">Годовая ставка</label><div><input id="rate" value="12" inputmode="decimal" autocomplete="off"><span>%</span></div><input aria-label="Годовая ставка в процентах" type="range" min="0" max="40" step="0.1" value="12"></div>
 
+<div id="standardTools" hidden>
+<div id="yearChoices" role="group" aria-label="Срок кредита в годах"><button type="button" data-years="10">10 лет</button><button type="button" data-years="15">15 лет</button><button type="button" data-years="20">20 лет</button><button type="button" data-years="25">25 лет</button><button type="button" data-years="30">30 лет</button></div>
+<button type="button" id="bankRate">Ввести ставку банка</button></div>
 <div class="two" id="stage" hidden><label class="bx" >Первый период<span><input inputmode="decimal" id="duration" value="12" autocomplete="off"><i>мес.</i></span></label><label class="bx" id="earlyBox">Ставка в этот период<span><input inputmode="decimal" id="early" value="3" autocomplete="off"><i>%</i></span></label><label class="bx" id="drawBox">Первый транш<span><input inputmode="decimal" id="draw" value="100 000" autocomplete="off"><i>₽</i></span></label>
 <label class="tick" id="onlyBox"><input id="only" type="checkbox" checked>До второго транша платить только проценты</label>
 <p id="stageInfo" class="note"></p></div>
@@ -145,6 +150,7 @@
 <div class="quoteActions"><button id="schedule"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v18H4zM4 9h16M4 15h16M10 9v12"/></svg>График</button><button id="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 11H4v10h16V11h-3"/></svg>Поделиться</button></div>
 <button class="gold" id="discuss">Обсудить расчет <svg><use href="#diagonal"/></svg></button>
 </div>
+<button id="backTerms" type="button" hidden>Вернуться к условиям</button>
 <div id="policyBadge" hidden aria-live="polite"></div>
 <a class="policy-link" id="policyLink" href="strahovanie.html#policy">Рассчитать страховку</a>
 <div class="compare"><button id="keep"><svg><use href="#plus"/></svg>Сравнить два варианта</button><div id="diff" hidden aria-live="polite"></div></div>

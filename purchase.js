@@ -86,6 +86,20 @@ const Purchase=(()=>{
   return {...c,rows,principal,initial,interest,total,cost:c.price+c.extra+interest,
    monthly:rows[0][1],last:rows[rows.length-1][1],peak:Math.max(...rows.map(r=>r[1]))};
  }
- return {modes,read,portion,calculate};
+ // The model keeps full precision. Round cumulative principal and interest for
+ // display/export, so every payment adds up and the final balance is zero.
+ function schedule(c){
+  if(c.mode!=='loan'||c.family||c.split||(c.id&&!['standard','own'].includes(c.id)))return c.rows;
+  const debt=cents(c.principal);
+  let balance=debt,accrued=0,previous=0;
+  return c.rows.map(([month,,interest,,remaining],i)=>{
+    accrued+=interest;
+    const totalInterest=cents(i===c.rows.length-1?c.interest:accrued);
+    const rest=cents(remaining),body=balance-rest,part=totalInterest-previous;
+    balance=rest;previous=totalInterest;
+    return [month,(body+part)/100,part/100,body/100,rest/100];
+  });
+ }
+ return {modes,read,portion,calculate,schedule};
 })();
 if(typeof module!=='undefined')module.exports=Purchase;

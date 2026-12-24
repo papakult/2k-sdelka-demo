@@ -212,3 +212,58 @@
 @media(max-width:740px){.steps-loan .standard-option{grid-column:1/-1}}
 .policy-link[hidden]{display:none}
 .steps-loan label{transition:none}
+
+/* Loan options stay at the same height when switching programs. */
+#programs{border:0;background:transparent;padding:0;margin:0}
+#programs .steps-loan{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#programs .steps-loan label{min-width:0;gap:6px;min-height:44px;padding:8px 7px;line-height:1.3;font-size:13px;border-radius:12px;justify-content:center;touch-action:manipulation}
+#programs .steps-loan .primaryLoan{display:grid;grid-template-columns:1fr auto;align-content:center;justify-items:start;grid-column:span 2;gap:5px 6px;padding:14px;min-height:82px;font-size:16px;border-radius:16px}
+.primaryLoan input{grid-column:2;grid-row:1;align-self:center}
+.primaryLoan>span{grid-column:1;grid-row:1}
+.primaryLoan b{grid-column:1/-1;font-size:14px;color:#80501f;font-weight:650;font-variant-numeric:tabular-nums}
+.primaryLoan:has(:checked) b{color:var(--gold)}
+#programs label:has(:disabled){background:#eeede9;color:var(--muted);cursor:default}
+#programDetails{padding:15px 17px;border-radius:15px;background:#f1eee6}
+#programDetails .terms-row,#programDetails #family{margin-top:0}
+#programDetails #family:not([hidden])+.terms-row{margin-top:13px}
+#programDetails .program-info{margin-top:5px}
+#standardTools{display:grid;gap:5px}
+#yearChoices{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+#yearChoices button{transition:none;min-height:44px;border:1px solid var(--line);border-radius:11px;background:white;font-size:14px;font-weight:650}
+#yearChoices [aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:white}
+#bankRate,#backTerms{min-height:44px;text-decoration:underline;text-underline-offset:4px;color:#794915;font-size:15px;font-weight:650}
+#bankRate{justify-self:start}
+#backTerms{display:none}
+#yearChoices button,#bankRate,#backTerms{touch-action:manipulation}
+@media(min-width:961px) and (max-width:1250px),(max-width:620px){
+ #programs .steps-loan{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #programs .steps-loan .primaryLoan{grid-column:span 1}
+ #programs .steps-loan label:not(.primaryLoan){justify-content:start;padding-inline:12px}
+}
+@media(max-width:960px){
+ #backTerms{display:flex;margin:6px auto}
+ #mortgage .floating-pay{top:calc(8px + env(safe-area-inset-top,0px));gap:7px}
+ #mortgage .floating-pay strong{overflow-wrap:anywhere;line-height:1.25}
+ #mortgage .floating-pay span{line-height:1.25}
+ #mortgage :is(input,select,button){scroll-margin-block:86px 112px}
+ #programs,#programDetails{scroll-margin-top:84px}
+ #mortgage .field label{line-height:1.35}
+ #mortgage #yearChoices button{padding-inline:1px}
+}
+@media(max-width:520px),(min-width:961px) and (max-width:1180px){
+ #programs .steps-loan .primaryLoan{font-size:clamp(14px,3.8vw,16px);min-height:78px;padding:11px}
+ .loanSuffix{display:block}
+ #programDetails{padding:13px}
+ #programDetails .program-info{font-size:13px}
+ #programDetails .terms-row{font-size:14px}
+ #mortgage .floating-pay span{font-size:13px}
+}
+@media(max-width:375px){
+ #programs .steps-loan{gap:6px}
+ #programs .steps-loan .primaryLoan{padding:9px;font-size:13px;gap:6px 2px}
+ #programs .steps-loan label:not(.primaryLoan){font-size:12px;padding:7px}
+ .primaryLoan b{font-size:13px}
+ #yearChoices button{font-size:12px}
+ #mortgage .floating-pay span{font-size:12px}
+ #yearChoices{gap:5px}
+}

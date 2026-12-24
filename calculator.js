@@ -12,6 +12,7 @@
  const num=v=>fmt.format(v),money=v=>num(v)+' ₽',rounded=v=>money(Math.round(v)),pct=v=>num(v)+'%';
  const val=id=>el(id).value;
  const read=id=>Purchase.read(val(id),['years','months','change','delay','duration'].includes(id));
+ const yearUnit=n=>n%10===1&&n!==11?'год':n%10>=2&&n%10<=4&&Math.floor(n/10)!==1?'года':'лет';
  const set=(id,v)=>el(id).value=Number.isFinite(v)?num(v):'';
  const priceInput=el('price'),downInput=el('down'),rateInput=el('rate');
  const fields=all('#mortgage .field'),ranges=all('#mortgage input[type=range]');
@@ -125,7 +126,7 @@
  function setup(){
   const loan=mode==='loan',promo=mode==='promo',parts=isParts(),tranche=mode==='tranche';
   for(const b of all('[data-mode]'))b.setAttribute('aria-pressed',String(b.dataset.mode===mode));
-  show('programs',loan);show('exampleLine',!!example());show('stage',tranche||promo);show('parts',parts);
+  show('programs',loan);show('programDetails',loan);show('exampleLine',!!example());show('stage',tranche||promo);show('parts',parts);
   fields[2].hidden=fields[3].hidden=parts;
   $('label[for=rate]').textContent=promo?'Ставка после акции':'Годовая ставка';
   show('drawBox',tranche);show('onlyBox',tranche);show('earlyBox',promo);
@@ -159,17 +160,25 @@
   ranges[0].max=Math.max(50000000,raw||0);ranges[1].max=Math.max(price||0,1);
   return {raw,price,fee,down,area,share};
  }
+ function familyRate(c){
+  const base=cfg.rates['f'+val('children')][0],special=cfg.rates.special[0],kind=val('kind');
+  if(kind==='house')return special;
+  return kind==='special'||c.down>=c.price*.5?Math.min(base,special):base;
+ }
  function programme(c){
   const id=options.find(o=>o.checked).value,family=id==='family',standard=id==='standard',auto=id!=='own';
   const kind=val('kind'),key=family?'f'+val('children'):standard?'own':id;
-  const [normal,limitM,min]=cfg.rates[key],limit=limitM*1e6;
+  const [normal,limitM=null,min=null]=cfg.rates[key],limit=limitM===null?null:limitM*1e6;
+  put('standardHint',cfg.date?pct(cfg.rates.own[0])+' · пример':'Нет ставки');
+  put('familyHint',!cfg.date?'Нет ставки':kind==='other'?'Уточните условия':pct(familyRate(c))+' · пример');
   let rate=normal,note=Loans.conditions[id],warning='';
+  if(standard)note='Одна ставка на весь срок. Если у вас есть предложение банка, введите его ставку ниже.';
   if(family){
    if(kind==='other'){
     note='Для вторичного жилья нужны дополнительные основания и проверка населенного пункта.';
     warning='Для вторичного жилья проверьте право на программу в банке или выберите свою ставку.';
    }else if(kind==='house'||kind==='special'||c.down>=c.price*.5){
-    rate=kind==='house'?cfg.rates.special[0]:Math.min(normal,cfg.rates.special[0]);
+    rate=familyRate(c);
     note=(kind==='house'?'Строительство дома.':kind==='special'?'Ребенок с инвалидностью до 18 лет.':'Взнос от 50%, есть ребенок младше 7 лет.')+' Лимит по числу детей для примера. Уточните порог взноса и ставку в банке.';
     if(normal<rate)note+=' Сравните с обычными условиями для многодетных семей.';
    }
@@ -198,15 +207,20 @@
     put('enough','Внести '+money(minDown));show('enough',true);
    }
   }
-  return {warning,family,auto,split,outside,limit,market:read('market'),name:Loans.names[id]+(standard?' · пример ставки':'')+(family?' · '+el('children').selectedOptions[0].text+' · '+familyKinds[kind]:'')};
+  return {id,warning,family,auto,split,outside,limit,market:split?read('market'):null,name:Loans.names[id]+(standard?' · пример ставки':'')+(family?' · '+el('children').selectedOptions[0].text+' · '+familyKinds[kind]:'')};
  }
  function readDeal(){
   setup();
   const c=pricing(),years=read('years');
   show('combo',false);show('enough',false);
   const pr=mode==='loan'?programme(c):{auto:false,name:Purchase.modes[mode]};
+  const fixed=pr.id==='standard'||pr.id==='own';
+  show('standardTools',fixed);show('backTerms',fixed);
+  el('bankRate').hidden=!cfg.date;
+  put('bankRate',pr.id==='standard'?'Ввести ставку банка':'Вернуть стандартную ставку '+pct(cfg.rates.own[0]));
+  for(const b of all('[data-years]'))b.setAttribute('aria-pressed',String(years===Number(b.dataset.years)));
   rateInput.readOnly=ranges[3].disabled=pr.auto;fields[3].classList.toggle('automatic',pr.auto);
-  put('unit',years===1||years===21||years===31?'год':years%10>=2&&years%10<=4&&Math.floor(years/10)!==1?'года':'лет');
+  put('unit',yearUnit(years));
   ranges[3].max=Math.max(Math.min(read('rate')||0,100),40);
   ranges.forEach((r,i)=>{
    r.value=read(['price','down','years','rate'][i])||0;
@@ -264,6 +278,10 @@
     phases.push([tag(c.duration+1,n),rounded(rows[c.duration][1])]);
    }else{
     detail=c.split?money(c.limit)+' под '+pct(c.rate)+', еще '+money(c.principal-c.limit)+' под '+pct(c.market)+'. Две части, один срок.':pct(c.rate)+' годовых.';
+    if(c.id==='standard'||c.id==='own'){
+      const periods=n%10>=2&&n%10<=4&&n%100!==12?'платежа':'платежей';
+      detail=(c.id==='standard'?'Стандартная ипотека. Пример ставки ':'Своя ставка ')+pct(c.rate)+' на '+c.years+' '+yearUnit(c.years)+'. Всего '+n+' '+periods+'.';
+    }
     if(c.family&&n>180){
      headline='В месяц первые 15 лет';
      alert='С 16-го года до '+rounded(rows[180][1])+' в месяц';
@@ -303,7 +321,8 @@
   const float=$('.floating-pay');
   float.href=c?'#estimate':'#error';
   float.querySelector('strong').textContent=c?visiblePay(c):'Проверьте поля';
-  float.querySelector('span').textContent=!c?'Расчет':isParts()?'Первый платеж':'В месяц';
+  float.querySelector('span').textContent=!c?'Расчет':isParts()?'Первый платеж':c.id==='standard'?'Стандартная / мес.':c.id==='own'?'Своя ставка / мес.':'В месяц';
+  float.setAttribute('aria-label',c?'Перейти к расчету. '+c.name+'. '+visiblePay(c):'Перейти к ошибке расчета');
   show('second',!!c?.alert);put('second',c?.alert||'');
   put('labelProject',c?.place||title());put('paymentTitle',c?.headline||'Проверьте условия');
   put('monthly',c?visiblePay(c):'–');
@@ -331,7 +350,7 @@
   }
   show('interestLine',!isParts());show('breakdown',!!c);
   for(const [id,value] of Object.entries({principal:c?.principal,contract:c?.price,interest:c?.interest,initial:c?.initial,total:isParts()?c?.price-c?.raw:c?.total,overall:c?.cost})){
-   put(id,!c?'–':isParts()||['contract','principal','initial'].includes(id)?money(value):rounded(value));
+   put(id,!c?'–':isParts()||c.id==='standard'||c.id==='own'||['contract','principal','initial'].includes(id)?money(value):rounded(value));
   }
   el('periods').replaceChildren();
   if(c){
@@ -440,6 +459,20 @@
   byPercent=true;removeExample();refresh();el('downPct').focus();
  };
  el('cashDown').onclick=()=>{byPercent=false;removeExample();refresh();downInput.focus()};
+ for(const b of all('[data-years]'))b.onclick=()=>{
+  set('years',Number(b.dataset.years));update(el('years'));
+ };
+ el('bankRate').onclick=()=>{
+  const manual=options.find(o=>o.checked).value==='standard';
+  if(!cfg.date)return;
+  choose(manual?'own':'standard');
+  update(options.find(o=>o.checked));
+  if(manual){rateInput.focus();rateInput.select()}
+ };
+ el('backTerms').onclick=()=>{
+  el('programs').scrollIntoView({block:'start',behavior:'instant'});
+  options.find(o=>o.checked).focus({preventScroll:true});
+ };
  el('reset').onclick=reset;
  el('discuss').onclick=()=>{if(current)consult('Расчет покупки',quote())};
  el('share').onclick=()=>{
@@ -480,7 +513,8 @@
   const labels=isParts()?['Месяц','Платеж','Остаток']:['Месяц','Платеж','Проценты','В счет долга','Остаток'];
   const head=$('#payments thead tr');head.replaceChildren();
   for(const v of labels)node('th',head,v);
-  for(const row of c.rows){
+  if(c.id==='standard'||c.id==='own')el('loanInfo').append(' Суммы округлены до копеек. Из-за округления платежи в графике могут отличаться на несколько копеек.');
+  for(const row of Purchase.schedule(c)){
    const tr=node('tr',body,'');
    if(row[0]===c.duration+1&&['promo','tranche'].includes(mode)||c.family&&row[0]===181||isParts()&&row[0]===c.months)tr.className='shift';
    for(const v of (isParts()?[row[0],row[1],row[4]]:row))node('td',tr,num(v));
@@ -490,7 +524,7 @@
  el('csv').onclick=()=>{
   if(!current)return;
   const header=all('#payments th').map(t=>t.textContent).join(';');
-  const data=current.rows.map(row=>{
+  const data=Purchase.schedule(current).map(row=>{
    const [m,...values]=isParts()?[row[0],row[1],row[4]]:row;
    return [m,...values.map(v=>v.toFixed(2).replace('.',','))].join(';');
   });
