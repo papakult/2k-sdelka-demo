@@ -70,17 +70,45 @@ else (async()=>{
    get('quote').focus({preventScroll:true});get('quote').scrollIntoView({block:'start'});
  };
  get('restore').onclick=()=>{if(savedDown!==null){get('down').value=formatted(savedDown);savedDown=null;edit()}};
- get('copyLink').onclick=async()=>{
-   const address=new URL('sales.html',location.href).href;
-   try{
-     await navigator.clipboard.writeText(address);
-     get('copyLink').querySelector('span').textContent='Ссылка скопирована';
-     setTimeout(()=>get('copyLink').querySelector('span').textContent='Ссылка для менеджера',2500);
-   }catch{
-     get('copyFallback').hidden=false;
-     get('cleanLink').value=address;get('cleanLink').focus();get('cleanLink').select();
-   }
+ // Always share the public entry point only, never the current location or form state.
+ const address=new URL('sales.html',location.origin+location.pathname).href;
+ if(location.search||location.hash)history.replaceState(null,'',address);
+ const sheet=get('inviteSheet'),qr=get('inviteQR'),share=get('nativeShare');
+ if(address==='https://papakult.github.io/2k-sdelka-demo/sales.html'){
+   qr.onload=()=>{qr.hidden=false};
+   qr.src='assets/sales-qr.svg';
+ }
+ function plainInvite(){
+   qr.hidden=true;get('invite').querySelector('span').textContent='Для коллег';
+   set('inviteHelp','Отправьте ссылку коллеге.');
+ }
+ qr.onerror=plainInvite;
+ if(!qr.hasAttribute('src'))plainInvite();
+ get('invite').onclick=()=>sheet.showModal();
+ get('inviteClose').onclick=()=>sheet.close();
+ sheet.onclose=()=>{get('sheetFallback').hidden=true};
+ function fallback(inSheet){
+   const input=get(inSheet?'sheetLink':'cleanLink');
+   get(inSheet?'sheetFallback':'copyFallback').hidden=false;
+   input.value=address;input.focus();input.select();
+ }
+ share.hidden=typeof navigator.share!=='function';
+ if(share.hidden&&qr.hasAttribute('src'))get('invite').querySelector('span').textContent='Показать QR';
+ share.onclick=async()=>{
+   try{await navigator.share({title:'2К Сделка. Отдел продаж',url:address})}
+   catch(e){if(e.name!=='AbortError'&&sheet.open)fallback(true)}
  };
+ for(const id of ['copyLink','dialogCopy']){
+   const label=get(id).querySelector('span'),initial=label.textContent;
+   let timer;
+   get(id).onclick=async()=>{
+     try{
+       await navigator.clipboard.writeText(address);
+       label.textContent='Скопировано';
+       clearTimeout(timer);timer=setTimeout(()=>label.textContent=initial,2400);
+     }catch{fallback(id==='dialogCopy')}
+   };
+ }
  const kids=()=>[...get('children').children].map(el=>({date:el.querySelector('input[type=date]').value,disability:el.querySelector('input[type=checkbox]').checked}));
  function child(){
    const block=document.createElement('div');block.className='child';
@@ -163,6 +191,7 @@ else (async()=>{
    get('jump').hidden=false;
  }
  function edit(event){
+   get('cleared').hidden=true;
    changed=true;
    const field=event?.target?.id;
    if(['price','down'].includes(field))savedDown=null;
@@ -171,6 +200,16 @@ else (async()=>{
  }
  function reset(){
    TrainingIntake.clear();
+   if(sheet.open)sheet.close();
+   get('policy-dialog')?.remove();
+   get('cleared').hidden=true;
+   get('sheetFallback').hidden=true;get('sheetLink').value='';
+   for(const id of ['difference','alternative','restore','salePolicyPrice','error'])set(id,'');
+   for(const id of ['standardChoice','familyChoice']){
+     get(id).querySelector('strong').textContent='';
+     get(id).onclick=null;get(id).removeAttribute('aria-pressed');
+   }
+   get('alternative').onclick=null;
    policy=null;savedDown=null;
    get('debts').value='';get('copyFallback').hidden=true;get('cleanLink').value='';
    get('contract').min=get('contract').value=Sales.today();
@@ -181,7 +220,7 @@ else (async()=>{
    get('restart').disabled=get('fresh').disabled=false;
    get('desk').hidden=false;get('application').hidden=true;
    get('application').replaceChildren();
-   update();window.scrollTo(0,0);
+   update();window.scrollTo({top:0,behavior:'instant'});
  }
  function fresh(){
    if(!get('receipt')&&(changed||!get('application').hidden)&&!confirm('Очистить анкету и начать новый расчет?'))return;
@@ -209,26 +248,36 @@ else (async()=>{
  };
  offer();
  setInterval(()=>{if(!document.hidden)offer()},45000);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden){offer();if(!get('desk').hidden){
+ let awaySince=null;
+ document.addEventListener('visibilitychange',()=>{
+   if(document.hidden){awaySince=Date.now();return}
+   if(awaySince!==null&&Date.now()-awaySince>=15*60*1000&&(changed||!get('application').hidden||policy||get('policy-dialog'))){
+     reset();get('cleared').hidden=false;
+   }
+   awaySince=null;
+   offer();
+   if(get('desk').hidden)return;
    const date=get('contract');
    if(date.value===date.min)date.value=Sales.today();
    date.min=Sales.today();for(const el of get('children').querySelectorAll('input[type=date]'))el.max=date.min;
    update();
- }}});
+ });
  get('questions').inert=true;
  const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),4500);
  try{cfg=await Loans.load('rates.json',{signal:ctrl.signal})}catch{}finally{clearTimeout(timeout)}
  set('stamp',cfg?'Ставка банка приведена для примера. Таблица льготных ставок от '+cfg.date.split('-').reverse().join('.')+'.':'Без связи доступна только стандартная ипотека. Ставка для примера.');
  get('questions').inert=false;reset();
- window.addEventListener('pageshow',e=>{if(e.persisted)reset()});
+ window.addEventListener('pagehide',()=>{awaySince=null;reset()});
+ window.addEventListener('pageshow',e=>{if(e.persisted){reset();offer()}});
  get('salePolicy').onclick=()=>{
    if(!current)return;
-   Policy.open({sum:current.principal,city:policy?.city||'sochi',previous:policy,accept:q=>{policy=q;update()}});
+   Policy.open({sum:current.principal,city:policy?.city||'sochi',previous:policy,accept:q=>{changed=true;policy=q;update()}});
  };
  get('next').onclick=()=>{
    update();
    if(!current||!canSubmit)return;
    if(Math.round(current.price)===Math.round(current.down)){get('error').hidden=false;set('error','Для заявки оставьте не меньше рубля кредита.');return}
+   changed=true;
    TrainingIntake.open({...current,place:get('place').textContent},update);
  };
 })();

@@ -120,7 +120,7 @@ const TrainingIntake=(()=>{
      get('modeHint').textContent='Код поступит в СМС. Введите его самостоятельно. Никому не сообщайте код.';
      get('getCode').textContent='Получить СМС';get('useCode').hidden=true;
      get('consentCopy').textContent='Загружаю текст согласия…';
-     fetch('/intake/config',{cache:'no-store',redirect:'error'}).then(r=>r.ok?r.json():Promise.reject()).then(data=>{
+     fetch('/intake/config',{cache:'no-store',redirect:'error',credentials:'omit'}).then(r=>r.ok?r.json():Promise.reject()).then(data=>{
        if(!alive()||typeof data.consent!=='string'||!data.consent||!/^[a-f0-9]{64}$/.test(data.version))throw Error();
        config=data;get('consentCopy').textContent=data.consent;get('consentTerms').open=true;enable();
      }).catch(()=>{if(alive())get('consentCopy').textContent='Текст согласия недоступен. Вернитесь к расчету и откройте заявку заново.'});
@@ -149,7 +149,7 @@ const TrainingIntake=(()=>{
      field.oninput=()=>{draft[key]=field.value.trim();invalidate()};
    }
    get('closePhoto').onclick=()=>get('photoView').close();
-   get('photoView').onclose=()=>get('photoView').querySelector('img').removeAttribute('src');
+   get('photoView').onclose=event=>event.target.querySelector('img')?.removeAttribute('src');
    const slots=titles.map((title,i)=>{
      const el=document.createElement('div');el.className='docSlot';
      el.innerHTML=`<div class="slotHead"><strong></strong><button class="remove">Убрать</button></div>
@@ -220,6 +220,7 @@ const TrainingIntake=(()=>{
          envelope=await seal(ref,packet);
          const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(envelope));
          const stamp=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+         if(!alive())return;
          r=await request('challenge',{deal:packet,phone:'+7'+draft.phone,agreed:true,version:config.version,ref,stamp});
          if(!alive())return;
          if(!/^[a-f0-9]{48}$/.test(r.token)||r.code!==undefined)throw Error();

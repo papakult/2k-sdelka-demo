@@ -10,20 +10,33 @@
 <title>Консультация по ипотеке | Отдел продаж | 2К Сделка</title>
 <link rel="icon" href="assets/mark.svg">
 <link rel="stylesheet" href="assets/fonts.css">
-<link rel="stylesheet" href="sales.css?v=7">
+<link rel="stylesheet" href="sales.css?v=8">
 <script defer src="loans.js?v=6"></script><script defer src="purchase.js?v=1"></script><script defer src="offers.js?v=1"></script>
 <link rel="stylesheet" href="insurance.css?v=2">
 <script defer src="policy-source.js?v=1"></script><script defer src="insurance.js?v=2"></script>
 <script defer src="intake-jose.js?v=1"></script><script defer src="intake-key.js?v=1"></script>
-<script defer src="intake.js?v=4"></script><script defer src="sales.js?v=7"></script>
+<script defer src="intake.js?v=5"></script><script defer src="sales.js?v=8"></script>
 </head>
 <body>
 <header><div class="wrap top"><a class="brand" href="index.html"><img src="assets/mark.svg" alt="">2К Сделка</a><button id="restart">Новый расчет</button></div>
 <div class="wrap head"><p id="place">Новостройка · Сочи</p><h1>Ипотека для клиента</h1></div></header>
 <main class="wrap">
-<div class="notice"><p><b>Учебная версия.</b> Для проверки используйте вымышленные данные. Доход и сведения о детях остаются на этом устройстве.</p>
-<button id="copyLink" type="button" aria-live="polite"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg><span>Ссылка для менеджера</span></button></div>
+<div class="notice"><p><b>Отдел продаж. Вход без пароля.</b><br>Учебная версия. Используйте только вымышленные данные.</p>
+<div class="linkTools">
+<button id="copyLink" type="button" aria-live="polite"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></svg><span>Копировать ссылку</span></button>
+<button type="button" id="invite" aria-haspopup="dialog"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 13v4h4v4m-5-1v2m8-9v3m0 3v3"/></svg><span>QR и отправка</span></button></div></div>
+<dialog id="inviteSheet" aria-labelledby="inviteTitle">
+<div class="row"><b>2К Сделка</b><button type="button" id="inviteClose" autofocus>Закрыть</button></div>
+<h2 id="inviteTitle">Ссылка для коллег</h2>
+<p id="inviteHelp">Наведите камеру телефона на QR-код или отправьте ссылку коллеге.</p>
+<img hidden id="inviteQR" alt="QR-код для открытия анкеты без пароля" width="246" height="246">
+<p class="accessNote">Откроется новый расчет без пароля. Данные клиента и доступ в кабинет не передаются.</p>
+<button type="button" id="nativeShare" class="action" hidden>Поделиться ссылкой</button>
+<button type="button" id="dialogCopy" aria-live="polite"><span>Копировать ссылку</span></button>
+<label id="sheetFallback" hidden>Скопируйте ссылку<input id="sheetLink" readonly></label>
+</dialog>
 <label id="copyFallback" hidden>Скопируйте ссылку на новый расчет<input readonly id="cleanLink"></label>
+<p id="cleared" role="status" hidden>Анкета очищена после перерыва. Начните новый расчет.</p>
 <noscript>Включите JavaScript для расчета ипотеки.</noscript>
 <section id="desk">
 <button id="jump" hidden><span id="quickName">Платеж в месяц</span><strong id="quick"></strong></button>
@@ -84,6 +97,7 @@
 </aside>
 </section>
 <div id="application" hidden></div>
+<p class="small privacy">Доход и данные о детях остаются на устройстве. После консультации нажмите "Новый расчет". Если уйти с вкладки на 15 минут, анкета очистится при возвращении.</p>
 </main>
 <footer class="wrap"><a href="mortgage.html#mortgage">Все способы покупки</a><a href="strahovanie.html#policy">Страхование</a><button id="fresh">Начать заново</button></footer>
 </body></html>

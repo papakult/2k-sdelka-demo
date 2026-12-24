@@ -219,3 +219,30 @@ body:has(#application:not([hidden])) .top{border-bottom:0}
 #dispatch p{display:flex;gap:12px;justify-content:space-between;font-size:14px;color:var(--muted);padding:10px 0;border-bottom:1px solid var(--line)}
 #dispatch b{color:var(--ink);text-align:right}
 #application #code{letter-spacing:.18em}
+
+.linkTools{display:flex;align-items:center;gap:8px}
+.linkTools :is(#copyLink,#invite){display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;border:1px solid #d5d7d4;background:white;padding:8px 14px;border-radius:14px;color:var(--ink);font-size:14px;line-height:1.3}
+.linkTools #invite{color:white;background:var(--ink);border-color:var(--ink)}
+.linkTools button{-webkit-tap-highlight-color:transparent}
+.linkTools button:active{opacity:.82}
+.linkTools svg{flex-shrink:0}
+#inviteSheet{width:min(404px,94vw);max-width:94vw;background:var(--paper);color:var(--ink);border:0;border-radius:24px;padding:12px 24px 18px;text-align:center;overscroll-behavior:contain}
+#inviteSheet::backdrop{background:#102638}
+#inviteSheet .row{font-size:14px;color:var(--brass);margin-bottom:14px;border-bottom:1px solid var(--line)}
+#inviteSheet h2{margin-bottom:10px}
+#inviteSheet p,.privacy,#cleared{font-size:14px;color:var(--muted)}
+#inviteSheet #inviteQR{display:block;width:min(246px,100%);height:auto;margin:14px auto;border-radius:14px}
+#inviteSheet .accessNote{margin:12px 0}
+#inviteSheet .action{justify-content:center;min-height:48px;margin-top:12px}
+#dialogCopy{width:100%;font-size:15px;text-decoration:underline;text-underline-offset:4px}
+#cleared{padding:10px 14px;border-left:3px solid var(--brass);margin:0 0 12px}
+.privacy{max-width:64ch;margin:18px 0}
+@media(max-width:820px){
+ .linkTools{width:100%;margin:10px 0;display:grid;grid-template-columns:1.14fr 1fr}
+ .linkTools :is(#copyLink,#invite){font-size:13px;padding:7px 4px;gap:5px}
+ .privacy{font-size:13px}
+}
+@media(max-width:370px){
+ .linkTools :is(#copyLink,#invite){font-size:12px}
+ #inviteSheet{padding:8px 16px 12px}
+}
