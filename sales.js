@@ -33,6 +33,7 @@ const Sales=(()=>{
    const young=ages.some(a=>a<7),special=kids.some(c=>c.disability);
    const result={standard,kids,ages,reason:'Если есть дети, добавьте их даты рождения для проверки семейной ипотеки.'};
    if(!loan.valid(config))result.reason='Ставки не загрузились. Проверьте стандартную ставку вручную.';
+   else if(loan.history(d.prior).blocked)result.reason=loan.history(d.prior).message;
    else if(!young&&!special){
      if(d.kids.length)result.reason='На дату договора нет ребенка младше 7 лет или ребенка с инвалидностью до 18 лет. Другие основания уточните в банке.';
    }else{
@@ -40,7 +41,7 @@ const Sales=(()=>{
      const limit=millions*1e6;
      const half=d.down>=d.price/2;
      const rate=special||half?Math.min(base,config.rates.special[0]):base;
-     const required=Math.ceil(Math.max(d.price*min/100,d.price-limit)-1e-6);
+     const required=calc.minimumDown(d.price,min,limit);
      if(d.down<required){
        result.required=required;
        result.shortfall=Math.round((required-d.down)*100)/100;
@@ -65,6 +66,7 @@ else (async()=>{
  const formatted=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2});
  let policy=null,savedDown=null;
  let cfg=null,preference='',current=null,changed=false;
+ let projectReady=false,checking=true;
  const canSubmit=location.hostname==='papakult.github.io'||TrainingIntake.pilot;
  get('showResult').onclick=get('jump').onclick=()=>{
    get('quote').focus({preventScroll:true});get('quote').scrollIntoView({block:'start'});
@@ -119,11 +121,14 @@ else (async()=>{
  }
  function update(){
    current=null;
-   const d={price:value('price'),down:value('down'),years:value('years'),income:value('income'),market:value('market'),kids:kids(),contract:get('contract').value,debts:get('debts').value.trim()?value('debts'):0};
+   const d={price:value('price'),down:value('down'),years:value('years'),income:value('income'),market:value('market'),kids:kids(),prior:get('priorLoan').value,contract:get('contract').value,debts:get('debts').value.trim()?value('debts'):0};
    const share=d.down*100/d.price;
    set('percent',Number.isFinite(share)&&share>=0&&share<=100?percent(share)+' цены':'Доля взноса');
    for(const b of document.querySelectorAll('[data-ratio]'))b.setAttribute('aria-pressed',Math.abs(share-Number(b.dataset.ratio))<.00001);
    set('childrenCount',d.kids.length||'');
+   get('priorBox').hidden=!d.kids.length;
+   if(!d.kids.length)d.prior=get('priorLoan').value='';
+   get('checkHistory').hidden=get('useStandard').hidden=true;
    [...get('children').children].forEach((el,i)=>{
      const dob=d.kids[i].date,field=el.querySelector('input');
      let label='Ребенок '+(i+1);
@@ -140,6 +145,10 @@ else (async()=>{
    try{
      const result=Sales.compare(d,cfg);
      const family=!!result.family&&(preference||result.preferred)==='family';
+     const history=Loans.history(d.prior);
+     const needsChoice=preference==='family'&&!result.family;
+     get('useStandard').hidden=!needsChoice;
+     get('checkHistory').hidden=!(family&&history.unknown);
      const c=family?result.family:result.standard;
      const name=family?'Семейная ипотека':'Стандартная ипотека';
      const long=family&&d.years>15;
@@ -155,7 +164,7 @@ else (async()=>{
      get('budget').hidden=budget.minimum>0&&!long;
      set('budget',budget.balance<=0?'Платежи забирают весь доход или больше. Проверьте сумму кредита и срок.':
        long?'С 16-го года при таком платеже '+(budget.minimum<0?'не хватит ':'останется ')+money(Math.abs(budget.minimum))+' в месяц.':'');
-     set('reason',(!family&&d.market===(cfg?.rates.own[0]??12)?'Стандартная ставка для примера. ':'')+result.reason);
+     set('reason',(needsChoice?'Измените условия или выберите стандартную программу. Показан пример по стандартной ставке. ':'')+(family&&history.message?history.message+' ':'')+(!family&&d.market===(cfg?.rates.own[0]??12)?'Стандартная ставка для примера. ':'')+result.reason);
      get('comparison').hidden=!result.family;
      if(result.family){
        for(const key of ['family','standard']){
@@ -170,7 +179,7 @@ else (async()=>{
      const alt=get('alternative');
      alt.hidden=!result.required;
      if(result.required){
-       alt.textContent='Попробовать взнос '+money(result.required);
+       alt.textContent='Попробовать взнос '+formatted(result.required)+' ₽';
        alt.onclick=()=>{savedDown=d.down;get('down').value=formatted(result.required);edit()};
      }
      get('restore').hidden=savedDown===null;
@@ -182,7 +191,10 @@ else (async()=>{
      set('salePolicy',policy?'Изменить страховку':'Рассчитать страховку');
      current={price:d.price,down:d.down,years:d.years,program:name,monthly:c.monthly,rate:c.rate,principal:c.principal};
    }catch(e){set('program','Проверьте поля');set('payment','');set('later','');set('error',e.message)}
-   get('numbers').hidden=!current;get('error').hidden=!!current;get('next').disabled=!current||!canSubmit;
+   get('numbers').hidden=!current;get('error').hidden=!!current;get('next').disabled=!current||!canSubmit||!projectReady||!get('useStandard').hidden||!get('checkHistory').hidden;
+   get('projectWait').hidden=projectReady;
+   set('projectWait',checking?'Проверяю ЖК…':'Для заявки нужен активный ЖК Чайные холмы. Обновите список или уточните доступ у специалиста.');
+   get('retryProject').hidden=projectReady||checking;
    if(!canSubmit)get('next').textContent='Заявки доступны на демо-сайте';
    get('inlineIssue').hidden=!!current;
    set('inlineIssue',current?'':get('error').textContent);
@@ -195,7 +207,7 @@ else (async()=>{
    changed=true;
    const field=event?.target?.id;
    if(['price','down'].includes(field))savedDown=null;
-   if(!['debts','income'].includes(field))preference='';
+   // A manual selection wins until reset or another explicit choice.
    update();
  }
  function reset(){
@@ -213,7 +225,7 @@ else (async()=>{
    policy=null;savedDown=null;
    get('debts').value='';get('copyFallback').hidden=true;get('cleanLink').value='';
    get('contract').min=get('contract').value=Sales.today();
-   changed=false;preference='';get('children').replaceChildren();
+   get('priorLoan').value='';changed=false;preference='';get('children').replaceChildren();
    for(const id of ['price','down','income','years'])get(id).value=get(id).defaultValue;
    get('market').value=formatted(cfg?.rates.own[0]??12);
    get('settings').open=!cfg;
@@ -228,6 +240,8 @@ else (async()=>{
  }
  get('fresh').onclick=get('restart').onclick=fresh;
  get('addChild').onclick=child;
+ get('checkHistory').onclick=()=>{get('priorLoan').focus();get('priorLoan').scrollIntoView({block:'center'})};
+ get('useStandard').onclick=()=>{preference='standard';update()};
  get('questions').oninput=edit;
  for(const b of document.querySelectorAll('[data-ratio]'))b.onclick=()=>{
    const p=value('price');
@@ -244,9 +258,13 @@ else (async()=>{
  const offer=async()=>{
    const request=++offerRequest;
    const state=await Offers.read(6000).catch(()=>null);
-   if(request===offerRequest)set('place',state?.enabled.includes('tea')?'ЖК Чайные холмы · Дагомыс':'Новостройка · Сочи');
+   if(request!==offerRequest)return;
+   checking=false;projectReady=!!state?.enabled.includes('tea');
+   set('place',projectReady?'ЖК Чайные холмы · Дагомыс':state?'ЖК временно отключен':'ЖК не подтвержден');
+   if(!get('questions').inert&&!get('desk').hidden)update();
  };
- offer();
+ get('retryProject').onclick=()=>{checking=true;update();offer()};
+ get('questions').inert=true;offer();
  setInterval(()=>{if(!document.hidden)offer()},45000);
  let awaySince=null;
  document.addEventListener('visibilitychange',()=>{
@@ -262,7 +280,6 @@ else (async()=>{
    date.min=Sales.today();for(const el of get('children').querySelectorAll('input[type=date]'))el.max=date.min;
    update();
  });
- get('questions').inert=true;
  const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),4500);
  try{cfg=await Loans.load('rates.json',{signal:ctrl.signal})}catch{}finally{clearTimeout(timeout)}
  set('stamp',cfg?'Ставка банка приведена для примера. Таблица льготных ставок от '+cfg.date.split('-').reverse().join('.')+'.':'Без связи доступна только стандартная ипотека. Ставка для примера.');
@@ -275,9 +292,9 @@ else (async()=>{
  };
  get('next').onclick=()=>{
    update();
-   if(!current||!canSubmit)return;
-   if(Math.round(current.price)===Math.round(current.down)){get('error').hidden=false;set('error','Для заявки оставьте не меньше рубля кредита.');return}
+   if(get('next').disabled||!current||!canSubmit)return;
+   if(Math.round(current.price*100)-Math.round(current.down*100)<100){get('error').hidden=false;set('error','Для заявки оставьте не меньше рубля кредита.');return}
    changed=true;
-   TrainingIntake.open({...current,place:get('place').textContent},update);
+   TrainingIntake.open({...current,tea:true,place:get('place').textContent},update);
  };
 })();

@@ -137,7 +137,7 @@ const Policy=(()=>{
      by('pol-text').hidden=true;
      by('pol-copy').textContent='Скопировать сравнение';
      holder.replaceChildren();choices.replaceChildren();
-     for(const p of prices){
+     for(const [i,p] of prices.entries()){
        const btn=create(manual?choices:holder,'button','','pol-option');
        btn.setAttribute('aria-pressed',String(p===chosen));
        const name=create(btn,'span','','pol-company');

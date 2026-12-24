@@ -183,6 +183,11 @@
     if(normal<rate)note+=' Сравните с обычными условиями для многодетных семей.';
    }
   }
+  if(family){
+   const prior=Loans.history(val('priorLoan'));
+   if(prior.blocked)warning=prior.message;
+   else if(prior.message)note+=' '+prior.message;
+  }
   const outside=id==='rural'||id==='east';
   show('otherArea',outside);
   if(outside&&!el('okArea').checked)warning='Для квартиры в выбранном городе эта программа не подходит. Выберите другую программу или подтвердите расчет вне города.';
@@ -201,7 +206,7 @@
   const split=combo&&el('splitLoan').checked;show('marketBox',split);
   if(combo)put('splitInfo','Сверх лимита '+money(c.price-c.down-limit)+'. Модель двух частей на один срок. Уточните у банка доступность и ставку, фактический расчет может отличаться.');
   if(!warning&&auto&&!standard&&c.price>=100000&&c.down>=0&&c.down<c.price){
-   minDown=Math.max(Math.ceil(Math.round(c.price*100)*Math.round(min*100)/10000)/100,split?0:Math.round((c.price-limit)*100)/100);
+   minDown=Purchase.minimumDown(c.price,min,limit,split);
    if(c.down<minDown){
     warning='Увеличьте первый взнос до '+money(minDown)+(combo&&!split?' или рассчитайте сумму сверх лимита отдельно.':'.');
     put('enough','Внести '+money(minDown));show('enough',true);

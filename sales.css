@@ -246,3 +246,7 @@ body:has(#application:not([hidden])) .top{border-bottom:0}
  .linkTools :is(#copyLink,#invite){font-size:12px}
  #inviteSheet{padding:8px 16px 12px}
 }
+#priorBox{margin:12px 0;scroll-margin-top:80px}
+#priorLoan{font-size:16px;text-overflow:ellipsis}
+#projectWait{margin:12px 0;font-size:14px;color:var(--gold)}
+.recheck{margin-top:12px;border:1px solid var(--gold);border-radius:16px;color:var(--gold);padding:10px;width:100%;font-size:15px}

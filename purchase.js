@@ -14,6 +14,10 @@ const Purchase=(()=>{
  const portion=(value,pct)=>Math.round(cents(value)*cents(pct)/10000)/100;
  const rate=r=>Number.isFinite(r)&&r>=0&&r<=100;
  const period=(v,max)=>Number.isInteger(v)&&v>=1&&v<=max;
+ function minimumDown(price,percent,limit,split=false){
+   const sum=cents(price);
+   return Math.max(Math.ceil(sum*cents(percent)/10000),split?0:sum-cents(limit))/100;
+ }
  function installments(c,principal){
   const {months:n,step,style}=c;
   if(!period(n,120))throw Error('Укажите срок рассрочки от 1 до 120 месяцев.');
@@ -100,6 +104,6 @@ const Purchase=(()=>{
     return [month,(body+part)/100,part/100,body/100,rest/100];
   });
  }
- return {modes,read,portion,calculate,schedule};
+ return {modes,read,portion,minimumDown,calculate,schedule};
 })();
 if(typeof module!=='undefined')module.exports=Purchase;

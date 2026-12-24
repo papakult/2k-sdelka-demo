@@ -6,16 +6,16 @@
 <meta name="theme-color" content="#122a3c">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://sdelka-2k-visibility.trenershelest.workers.dev/v1/visibility https://sdelka-2k-training.trenershelest.workers.dev/v1/; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://sdelka-2k-visibility.trenershelest.workers.dev/v1/ https://sdelka-2k-training.trenershelest.workers.dev/v1/; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Консультация по ипотеке | Отдел продаж | 2К Сделка</title>
 <link rel="icon" href="assets/mark.svg">
 <link rel="stylesheet" href="assets/fonts.css">
-<link rel="stylesheet" href="sales.css?v=8">
-<script defer src="loans.js?v=6"></script><script defer src="purchase.js?v=1"></script><script defer src="offers.js?v=1"></script>
+<link rel="stylesheet" href="sales.css?v=9">
+<script defer src="loans.js?v=7"></script><script defer src="purchase.js?v=3"></script><script defer src="offers.js?v=1"></script>
 <link rel="stylesheet" href="insurance.css?v=2">
-<script defer src="policy-source.js?v=1"></script><script defer src="insurance.js?v=2"></script>
+<script defer src="policy-source.js?v=1"></script><script defer src="insurance.js?v=3"></script>
 <script defer src="intake-jose.js?v=1"></script><script defer src="intake-key.js?v=1"></script>
-<script defer src="intake.js?v=5"></script><script defer src="sales.js?v=8"></script>
+<script defer src="intake.js?v=6"></script><script defer src="sales.js?v=9"></script>
 </head>
 <body>
 <header><div class="wrap top"><a class="brand" href="index.html"><img src="assets/mark.svg" alt="">2К Сделка</a><button id="restart">Новый расчет</button></div>
@@ -59,6 +59,11 @@
 <p class="small">Укажите даты рождения всех детей. Возраст посчитаем на дату подписания договора.</p>
 <div id="children"></div>
 <button id="addChild" class="secondary">+ Добавить ребенка</button>
+<label id="priorBox" hidden>Раньше у семьи была льготная ипотека?<select id="priorLoan">
+<option value="">Пока не уточнили</option>
+<option value="none">Нет</option>
+<option value="both">Да, погасили и родился еще ребенок</option>
+<option value="other">Да, условия повтора не выполнены</option></select></label>
 <p id="inlineIssue" class="small" role="alert" hidden></p>
 <details id="settings"><summary>Условия расчета</summary>
 <label>Стандартная ставка банка, %<input id="market" inputmode="decimal" maxlength="6" autocomplete="off" placeholder="Например, 12"></label>
@@ -91,6 +96,10 @@
 <button id="salePolicy">Рассчитать страховку</button>
 <p id="salePolicyPrice" hidden aria-live="polite"></p></div>
 <p role="alert" id="error" hidden></p>
+<p id="projectWait" role="status" hidden></p>
+<button type="button" class="recheck" id="retryProject" hidden>Обновить ЖК</button>
+<button type="button" class="recheck" id="checkHistory" hidden>Уточнить прошлую ипотеку</button>
+<button type="button" class="recheck" id="useStandard" hidden>Выбрать стандартную ипотеку</button>
 <button id="next" class="action" disabled>Сформировать заявку <svg width="20" height="20" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
 </div>
 <p class="small footnote">Расчет предварительный. Банк проверит доход, объект и участие семьи в льготных программах. Стандартную ставку можно изменить в условиях расчета.</p>

@@ -13,10 +13,10 @@
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="style.css?v=3">
 <link rel="stylesheet" href="purchase.css?v=6">
-<script defer src="loans.js?v=6"></script><script defer src="purchase.js?v=2"></script><script defer src="offers.js?v=1"></script><script defer src="companies.js?v=2"></script>
+<script defer src="loans.js?v=7"></script><script defer src="purchase.js?v=3"></script><script defer src="offers.js?v=1"></script><script defer src="companies.js?v=2"></script>
 <script defer src="app.js?v=5"></script><link rel="stylesheet" href="insurance.css?v=2">
-<script defer src="policy-source.js?v=1"></script><script defer src="insurance.js?v=2"></script>
-<script defer src="calculator.js?v=6"></script>
+<script defer src="policy-source.js?v=1"></script><script defer src="insurance.js?v=3"></script>
+<script defer src="calculator.js?v=7"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -101,6 +101,11 @@
 <div id="family">
 <label>Дети до 18 лет<select id="children"><option value="1">Один ребенок</option><option value="2" selected>Двое детей</option><option value="3">Трое детей</option><option value="4">Четверо детей</option><option value="5">Пять и больше</option></select></label>
 <label>Условия в Краснодарском крае<select id="kind"><option value="flat">Новостройка, дети до 7 лет</option><option value="house">Стройка, дети до 7 лет</option><option value="special">Ребенок с инвалидностью до 18 лет</option><option value="other">Вторичка или иные условия</option></select></label>
+<label class="priorLoan">Раньше у семьи была льготная ипотека?<select id="priorLoan">
+<option value="">Пока не уточнили</option>
+<option value="none">Нет</option>
+<option value="both">Да, погасили и родился еще ребенок</option>
+<option value="other">Да, условия повтора не выполнены</option></select></label>
 </div>
 <div class="terms-row"><strong id="terms" aria-live="polite"></strong><button id="enough" hidden></button></div>
 <p class="program-info"><span id="eligibility"></span> <a id="rules" target="_blank" rel="noopener noreferrer">Условия программы</a></p>

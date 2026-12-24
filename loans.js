@@ -7,9 +7,17 @@ const Loans=(()=>{
  const valid=c=>!!c&&/^\d{4}-\d\d-\d\d$/.test(c.date)&&Object.keys(labels).every(k=>{
   const a=c.rates?.[k];return Array.isArray(a)&&a.length===(['special','own'].includes(k)?1:3)&&a.every((v,i)=>Number.isFinite(v)&&v>=(i===1 ? .1 : 0)&&v<=(i===2?99:100)&&Math.abs(v*100-Math.round(v*100))<1e-6);
  });
+ const ratesUrl='https://sdelka-2k-visibility.trenershelest.workers.dev/v1/rates.json';
  async function load(path='rates.json',options={}){
+  if(typeof location!=='undefined'&&location.hostname==='papakult.github.io')path=ratesUrl;
   const r=await fetch(path,{...options,cache:'no-store'});if(!r.ok)throw Error();
-  const data=await r.json();if(!valid(data))throw Error();return data;
+  const data=await r.json();if(!valid(data)||(path===ratesUrl&&!Number.isSafeInteger(data.revision)))throw Error();return data;
+ }
+ function history(value){
+  if(value==='none')return {message:''};
+  if(value==='both')return {message:'Повторное участие и документы проверьте в банке.'};
+  if(value==='other')return {blocked:true,message:'Для повторной ипотеки уточните условия в банке. Проверьте погашение прошлого кредита и рождение нового ребенка.'};
+  return {unknown:true,message:'Уточните, была ли у семьи льготная ипотека. Пока это только пример.'};
  }
  function payment(principal,rate,n){
   const r=rate/1200;return r?principal*r/-Math.expm1(-n*Math.log1p(r)):principal/n;
@@ -28,6 +36,6 @@ const Loans=(()=>{
   }
   return {monthly,total,rows,second:rows[180]&&family?due:0};
  }
- return {labels,names,sources,conditions,load,valid,plan,previewKey:'2k:sdelka:rates:v1'};
+ return {labels,names,sources,conditions,load,valid,plan,history,ratesUrl,previewKey:'2k:sdelka:rates:v1'};
 })();
 if(typeof module!=='undefined')module.exports=Loans;

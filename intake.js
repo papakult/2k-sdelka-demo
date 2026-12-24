@@ -3,7 +3,7 @@ const TrainingIntake=(()=>{
  const pilot=location.hostname!=='papakult.github.io'&&document.querySelector('meta[name=intake]')?.content==='pilot';
  const api=pilot?'/intake/':'https://sdelka-2k-training.trenershelest.workers.dev/v1/';
  const get=id=>document.getElementById(id);
- const money=n=>Math.round(n).toLocaleString('ru-RU')+' ₽';
+ const money=n=>n.toLocaleString('ru-RU',{maximumFractionDigits:2})+' ₽';
  const titles=['Паспорт','СНИЛС'];
  const empty=()=>({phone:pilot?'':'0000001',mail:'demo1',images:['','']});
  let draft=empty();
@@ -63,8 +63,8 @@ const TrainingIntake=(()=>{
    const box=get('application'),screen=document.createElement('section');
    screen.className='sheet requestSheet';box.replaceChildren(screen);
    get('desk').hidden=true;box.hidden=false;
-   const packet={price:Math.round(c.price),down:Math.round(c.down),bps:Math.round(c.rate*100),family:c.program==='Семейная ипотека',
-    years:c.years,tea:c.place.includes('Чайные холмы'),sample:1};
+   const packet={price:c.price,down:c.down,bps:Math.round(c.rate*100),family:c.program==='Семейная ипотека',
+    years:c.years,tea:c.tea===true,sample:1};
    let challenge=null,envelope=null,busy=false,config=pilot?null:{version:'training-v2'};
    let deadline=0,ticker;
    const alive=()=>screen.isConnected;
@@ -107,7 +107,7 @@ const TrainingIntake=(()=>{
     <p id="problem" role="alert"></p>
     <dialog id="photoView"><button id="closePhoto">Закрыть фото</button><img alt="Просмотр учебного снимка"></dialog>`;
    window.scrollTo(0,0);screen.querySelector('h2').focus({preventScroll:true});
-   const recap=c.program+' · '+money(c.monthly)+' в месяц'+(packet.family&&c.years>15?' первые 15 лет':'');
+   const recap=c.program+' · '+money(Math.round(c.monthly))+' в месяц'+(packet.family&&c.years>15?' первые 15 лет':'');
    get('recap').textContent=recap;
    get('param').textContent=c.place+'. Квартира '+money(c.price)+', взнос '+money(c.down)+', срок '+c.years+' г., ставка '+c.rate.toLocaleString('ru-RU')+'%.';
    const problem=msg=>get('problem').textContent=msg;
@@ -255,7 +255,7 @@ const TrainingIntake=(()=>{
          <h2 tabindex="-1">Заявка в кабинете Евгении</h2><div class="summary"><b id="receipt"></b><p id="resume"></p></div>
          <p>Переданы расчет, учебные контакты и два снимка. Заявка доступна 24 часа в разделе "Заявки от отдела продаж".</p>
          <h3>Что сказать клиенту</h3>
-         <p>Если понадобятся уточнения, ипотечный специалист свяжется с вами в течение 1–2 дней.</p>
+         <p>Если понадобятся уточнения, ипотечный специалист свяжется с вами в течение суток.</p>
          <button id="finish" class="action">Следующий клиент</button>
          <div id="dispatch"><h3>Статус заявки</h3>
          <p>Согласие <b id="verified"></b></p><p>Почта <b id="mailState"></b></p><p>MAX <b id="maxState"></b></p></div>
