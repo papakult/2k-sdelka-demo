@@ -12,11 +12,11 @@
 <link rel="preload" href="assets/hero.webp" as="image">
 <link rel="stylesheet" href="assets/fonts.css">
 <link rel="stylesheet" href="style.css?v=3">
-<link rel="stylesheet" href="purchase.css?v=6">
-<script defer src="loans.js?v=7"></script><script defer src="purchase.js?v=3"></script><script defer src="offers.js?v=1"></script><script defer src="companies.js?v=2"></script>
+<link rel="stylesheet" href="purchase.css?v=7">
+<script defer src="loans.js?v=8"></script><script defer src="purchase.js?v=4"></script><script defer src="offers.js?v=1"></script><script defer src="companies.js?v=2"></script>
 <script defer src="app.js?v=5"></script><link rel="stylesheet" href="insurance.css?v=2">
 <script defer src="policy-source.js?v=1"></script><script defer src="insurance.js?v=3"></script>
-<script defer src="calculator.js?v=7"></script>
+<script defer src="notice.js?v=1"></script><script defer src="calculator.js?v=8"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="icons" aria-hidden="true">
@@ -35,10 +35,11 @@
 <div class="sectionhead"><h2>Как будете платить?</h2><button class="reset" id="reset" aria-label="Сбросить расчет"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/></svg>Сбросить расчет</button></div>
 <div id="previewBanner" hidden>Предпросмотр ставок, только в этой вкладке. <a href="mortgage.html#mortgage">Завершить</a></div>
 
+<details id="salesQR" hidden><summary>QR-код для коллег</summary><img src="assets/sales-qr.svg" width="188" height="188" alt="QR-код калькулятора отдела продаж"><a href="sales.html">Ссылка на калькулятор</a><button type="button" class="plain" id="copySales">Скопировать ссылку</button></details>
 <div class="purchaseModes" role="group" aria-label="Способ покупки"><button type="button" data-mode="loan" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10 12 3l9 7M5 9v12h14V9m-9 12v-7h4v7"/></svg>Ипотека</button><button type="button" data-mode="parts" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M7 14h2m3 0h1m3 0h1M7 17h2m3 0h1"/></svg>Рассрочка</button><button type="button" data-mode="promo" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19h6v-6h6V7h6M3 9l5-5m-5 0h.2M8 9h.2"/></svg>Ставка на время</button><button type="button" data-mode="tranche" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10h6v10H3zm12-6h6v16h-6zm-4 11h2M11 9h2"/></svg>Два транша</button></div>
 <div class="calc">
 <div class="fields">
-<a class="floating-pay" href="#estimate"><span>В месяц</span><strong></strong><svg><use href="#right"/></svg></a>
+<a hidden class="floating-pay" href="#estimate"><span>В месяц</span><strong></strong><svg><use href="#right"/></svg></a>
 <div class="offerPlace" id="offerPlace" hidden>
  <div class="offerMark" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 32c10-9 22-10 32-8M5 26c7-6 19-11 31-9M13 35c7-5 16-6 22-5M4 21l8-10 5 5 9-11 10 9"/></svg></div>
  <div id="singleOffer"><strong id="offerName"></strong><span id="offerLocation"></span></div>
@@ -54,9 +55,10 @@
 <label class="primaryLoan family-option"><input name="program" value="family" aria-describedby="familyHint" type="radio" checked aria-label="Семейная ипотека"><span>Семейная <span class="loanSuffix">ипотека</span></span><b id="familyHint"></b></label>
 <label class="primaryLoan standard-option"><input name="program" value="standard" aria-describedby="standardHint" type="radio" aria-label="Стандартная ипотека"><span>Стандартная <span class="loanSuffix">ипотека</span></span><b id="standardHint"></b></label>
 <label><input name="program" value="it" type="radio">ИТ-ипотека</label>
-<label><input name="program" value="rural" type="radio">Сельская</label>
-<label><input name="program" value="east" type="radio">ДВ и Арктика</label>
-<label><input name="program" value="own" type="radio">Своя ставка</label>
+<label><input name="program" value="crimea" type="radio">Крымская 8%</label>
+<label hidden><input name="program" value="rural" type="radio">Сельская</label>
+<label hidden><input name="program" value="east" type="radio">ДВ и Арктика</label>
+<label class="ownOption"><input name="program" value="own" type="radio"><span>Своя ставка<small>Если у вас есть индивидуальное предложение банка, введите ставку ниже.</small></span></label>
 </div>
 </div>
 <div class="field"><label for="price">Цена квартиры</label><div><input id="price" value="10 000 000" inputmode="numeric" autocomplete="off"><span>₽</span></div><input aria-label="Цена квартиры в рублях" type="range" min="100000" max="50000000" step="100000" value="10000000"></div>
@@ -66,9 +68,11 @@
 <div id="ratios"><button data-pct="20">20%</button><button data-pct="30">30%</button><button data-pct="50">50%</button><button id="customPct">Другой %</button></div></div>
 <div class="two" id="sqm" hidden><label class="bx" >Площадь<span><input inputmode="decimal" id="area" value="50" autocomplete="off"><i>м²</i></span></label><label class="bx" >Цена за м²<span><input inputmode="decimal" id="sqmRate" value="200 000" autocomplete="off"><i>₽</i></span></label></div>
 <div class="two" id="downBox" hidden><label class="bx" >Доля первого взноса<span><input inputmode="decimal" id="downPct" value="30" autocomplete="off"><i>%</i></span></label><button class="plain" id="cashDown">Вводить в рублях</button></div>
-<div class="two" id="pricing"><label class="bx" >Изменение цены<select id="adjust"><option value="none">Без изменений</option><option value="plus">Наценка</option><option value="minus">Скидка</option></select></label><label class="bx" id="feeBox" hidden>От исходной цены<span><input inputmode="decimal" id="fee" value="0" autocomplete="off"><i>%</i></span></label><div id="net"><small>Цена по договору</small><b></b></div></div>
+<label class="capitalFlag" id="capitalFlag"><input id="hasCapital" type="checkbox"><span>Есть материнский капитал<small>Если банк принимает маткапитал, включите его в сумму первого взноса. Повторно вычитать его не нужно.</small></span></label>
+<div class="two" id="pricing" hidden><label class="bx" >Изменение цены<select id="adjust"><option value="none">Без изменений</option><option value="plus">Наценка</option><option value="minus">Скидка</option></select></label><label class="bx" id="feeBox" hidden>От исходной цены<span><input inputmode="decimal" id="fee" value="0" autocomplete="off"><i>%</i></span></label><div id="net"><small>Цена по договору</small><b></b></div></div>
 <div id="dealSum" hidden></div>
 <div id="programDetails">
+<label class="bx" id="afterBox" hidden>Ставка с 16-го года для сравнения<span><input inputmode="decimal" id="afterRate" value="19" autocomplete="off"><i>%</i></span></label>
 <label class="tick" id="otherArea" hidden><input type="checkbox" id="okArea">Рассчитать для подходящей территории вне выбранного города</label>
 <div id="family">
 <label>Дети до 18 лет<select id="children"><option value="1">Один ребенок</option><option value="2" selected>Двое детей</option><option value="3">Трое детей</option><option value="4">Четверо детей</option><option value="5">Пять и больше</option></select></label>
@@ -85,7 +89,7 @@
 
 <div class="two" id="combo" hidden><label class="tick"><input type="checkbox" id="splitLoan">Сумма сверх лимита по другой ставке</label><label class="bx" id="marketBox" hidden>Ставка сверх лимита<span><input inputmode="decimal" id="market" value="18" autocomplete="off"><i>%</i></span></label><p class="note" id="splitInfo"></p></div>
 <div class="field"><label for="years">Срок кредита</label><div><input id="years" value="20" inputmode="numeric" autocomplete="off"><span id="unit">лет</span></div><input aria-label="Срок кредита в годах" type="range" min="1" max="40" value="20"></div>
-<div class="field"><label for="rate">Годовая ставка</label><div><input id="rate" value="12" inputmode="decimal" autocomplete="off"><span>%</span></div><input aria-label="Годовая ставка в процентах" type="range" min="0" max="40" step="0.1" value="12"></div>
+<div class="field"><label for="rate">Годовая ставка</label><div><input id="rate" value="19" inputmode="decimal" autocomplete="off"><span>%</span></div><input aria-label="Годовая ставка в процентах" type="range" min="0" max="40" step="0.1" value="19"></div>
 
 <div id="standardTools" hidden>
 <div id="yearChoices" role="group" aria-label="Срок кредита в годах"><button type="button" data-years="10">10 лет</button><button type="button" data-years="15">15 лет</button><button type="button" data-years="20">20 лет</button><button type="button" data-years="25">25 лет</button><button type="button" data-years="30">30 лет</button></div>
@@ -113,7 +117,10 @@
 </details>
 
 <p id="error" role="alert"></p>
-<p class="hint">Цифры для примера. Сверьте цену, сроки и платежи с банком и застройщиком. Расчет не гарантирует одобрение.</p>
+<p class="hint" id="rateCaution">Ставка примерная. Банк может изменить условия с учетом индивидуальных особенностей заемщика.</p>
+<div id="finishBlock" hidden><button type="button" class="gold" id="finishDeal">Завершить расчет <svg><use href="#right"/></svg></button>
+<small>Уведомление в 2К Сделка содержит только цифры и условия. Документы соберет отдел сопровождения.</small></div>
+<a id="trainingLink" hidden href="sales-training.html">Учебная анкета с документами</a>
 </div>
 <div class="receipt">
 <div class="result" id="estimate">
@@ -121,9 +128,9 @@
 <div id="labelProject"></div>
 <span id="paymentTitle">Ежемесячный платеж</span>
 <output id="monthly" aria-live="polite"></output><div id="second" hidden></div>
-<div id="periods"></div><p id="forecast"></p>
+<div id="periods"></div><div id="noticeBox" hidden><p id="noticeState" role="status"></p><a id="mailDeal" hidden>Открыть письмо</a></div><p id="forecast"></p>
 <div id="breakdown" aria-hidden="true"><i></i><i></i><i></i></div>
-<dl><div><dt>Цена по договору</dt><dd id="contract"></dd></div><div><dt>Своих денег на старте</dt><dd id="initial"></dd></div><div><dt id="principalName">Сумма кредита</dt><dd id="principal"></dd></div><div id="interestLine"><dt>Проценты за весь срок</dt><dd id="interest"></dd></div><div><dt id="totalName">Всего выплат банку</dt><dd id="total"></dd></div><div class="allPaid"><dt>Всего с расходами</dt><dd id="overall"></dd></div></dl>
+<dl><div><dt>Стоимость квартиры</dt><dd id="contract"></dd></div><div><dt>Своих денег на старте</dt><dd id="initial"></dd></div><div><dt id="principalName">Сумма кредита</dt><dd id="principal"></dd></div><div id="interestLine"><dt>Проценты за весь срок</dt><dd id="interest"></dd></div><div><dt id="totalName">Всего выплат банку</dt><dd id="total"></dd></div><div class="allPaid"><dt>Всего с расходами</dt><dd id="overall"></dd></div></dl>
 <div class="quoteActions"><button id="schedule"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v18H4zM4 9h16M4 15h16M10 9v12"/></svg>График</button><button id="share"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 11H4v10h16V11h-3"/></svg>Поделиться</button></div>
 <button class="gold" id="discuss">Обсудить расчет <svg><use href="#diagonal"/></svg></button>
 </div>
@@ -136,7 +143,7 @@
 <h2 id="exampleTitle">Пример рассрочки</h2><p class="note">Базовая цена останется вашей. Пример по открытым данным на 22.12.2026. Уточните условия для выбранной квартиры.</p><div id="sampleList"></div></dialog>
 <dialog id="sendQuote" aria-labelledby="copyTitle"><button class="close" aria-label="Закрыть"><svg><use href="#plus"/></svg></button><h2 id="copyTitle">Расчет покупки</h2><textarea id="message" readonly aria-label="Текст для клиента"></textarea><button id="copyText" class="gold">Скопировать текст</button><button id="printDeal">Печать или PDF</button></dialog>
 </section>
-<section class="white"><div class="wrap pad split"><h2>Как сравнить предложения</h2><div><p>Выберите квартиру и способ оплаты. Нажмите "Сравнить два варианта", затем измените условия. Посмотрите, сколько понадобится сразу, какой платеж окажется самым большим и во сколько обойдется покупка за весь срок.</p><p>Если застройщик снижает ставку за счет наценки, укажите исходную цену и наценку отдельно. Если цена в договоре уже учитывает ее, оставьте "Без изменений".</p><a class="under" href="https://www.vtb.ru/articles/kak-rasschityvaetsya-ipoteka/">Формула аннуитетного платежа на сайте ВТБ <svg><use href="#diagonal"/></svg></a></div></div></section><section class="guides wrap pad"><a href="semeynaya-ipoteka.html"><img loading="eager" src="assets/villa.webp" alt=""><span>Семейная ипотека</span><b><svg><use href="#diagonal"/></svg></b></a><a href="vtorichnoe-zhile.html"><img loading="eager" src="assets/room.webp" alt=""><span>Покупка квартиры на вторичном рынке</span><b><svg><use href="#diagonal"/></svg></b></a></section></main>
+<section class="white"><div class="wrap pad split"><h2>Как сравнить предложения</h2><div><p>Выберите квартиру и способ оплаты. Нажмите "Сравнить два варианта", затем измените условия. Посмотрите, сколько понадобится сразу, какой платеж окажется самым большим и во сколько обойдется покупка за весь срок.</p><p>Укажите итоговую стоимость квартиры с учетом скидки или наценки. Если банк принимает маткапитал, включите его в первый взнос.</p><a class="under" href="https://www.vtb.ru/articles/kak-rasschityvaetsya-ipoteka/">Формула аннуитетного платежа на сайте ВТБ <svg><use href="#diagonal"/></svg></a></div></div></section><section class="guides wrap pad"><a href="semeynaya-ipoteka.html"><img loading="eager" src="assets/villa.webp" alt=""><span>Семейная ипотека</span><b><svg><use href="#diagonal"/></svg></b></a><a href="vtorichnoe-zhile.html"><img loading="eager" src="assets/room.webp" alt=""><span>Покупка квартиры на вторичном рынке</span><b><svg><use href="#diagonal"/></svg></b></a></section></main>
 <footer id="footer"><div class="wrap">
 <div class="contact"><div><h2>Обсудим вашу сделку?</h2><p>Первая консультация бесплатная.</p></div><button class="gold" data-contact>Выбрать эксперта <svg><use href="#diagonal"/></svg></button></div>
 <div class="links"><a class="logo" href="index.html"><img src="assets/mark.svg" alt="">2К Сделка</a><a href="mailto:2k.sdelka@gmail.com">2k.sdelka@gmail.com</a><a href="https://t.me/ipoteka_kfgroup">Группа в Telegram <svg><use href="#plane"/></svg></a><a href="#top">Наверх <svg class="up"><use href="#right"/></svg></a></div>

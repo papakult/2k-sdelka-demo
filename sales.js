@@ -74,7 +74,7 @@ else (async()=>{
  get('restore').onclick=()=>{if(savedDown!==null){get('down').value=formatted(savedDown);savedDown=null;edit()}};
  // Always share the public entry point only, never the current location or form state.
  const address=new URL('sales.html',location.origin+location.pathname).href;
- if(location.search||location.hash)history.replaceState(null,'',address);
+ if(location.search||location.hash)history.replaceState(null,'',location.pathname);
  const sheet=get('inviteSheet'),qr=get('inviteQR'),share=get('nativeShare');
  if(address==='https://papakult.github.io/2k-sdelka-demo/sales.html'){
    qr.onload=()=>{qr.hidden=false};
@@ -164,7 +164,7 @@ else (async()=>{
      get('budget').hidden=budget.minimum>0&&!long;
      set('budget',budget.balance<=0?'Платежи забирают весь доход или больше. Проверьте сумму кредита и срок.':
        long?'С 16-го года при таком платеже '+(budget.minimum<0?'не хватит ':'останется ')+money(Math.abs(budget.minimum))+' в месяц.':'');
-     set('reason',(needsChoice?'Измените условия или выберите стандартную программу. Показан пример по стандартной ставке. ':'')+(family&&history.message?history.message+' ':'')+(!family&&d.market===(cfg?.rates.own[0]??12)?'Стандартная ставка для примера. ':'')+result.reason);
+     set('reason',(needsChoice?'Измените условия или выберите стандартную программу. Показан расчет по стандартной ставке. ':'')+(family&&history.message?history.message+' ':'')+(!family&&d.market===(cfg?.rates.own[0]??19)?'Стандартная ставка усредненная. ':'')+result.reason);
      get('comparison').hidden=!result.family;
      if(result.family){
        for(const key of ['family','standard']){
@@ -227,7 +227,7 @@ else (async()=>{
    get('contract').min=get('contract').value=Sales.today();
    get('priorLoan').value='';changed=false;preference='';get('children').replaceChildren();
    for(const id of ['price','down','income','years'])get(id).value=get(id).defaultValue;
-   get('market').value=formatted(cfg?.rates.own[0]??12);
+   get('market').value=formatted(cfg?.rates.own[0]??19);
    get('settings').open=!cfg;
    get('restart').disabled=get('fresh').disabled=false;
    get('desk').hidden=false;get('application').hidden=true;
@@ -282,7 +282,7 @@ else (async()=>{
  });
  const ctrl=new AbortController(),timeout=setTimeout(()=>ctrl.abort(),4500);
  try{cfg=await Loans.load('rates.json',{signal:ctrl.signal})}catch{}finally{clearTimeout(timeout)}
- set('stamp',cfg?'Ставка банка приведена для примера. Таблица льготных ставок от '+cfg.date.split('-').reverse().join('.')+'.':'Без связи доступна только стандартная ипотека. Ставка для примера.');
+ set('stamp',cfg?'Стандартная ставка усредненная. Таблица льготных ставок от '+cfg.date.split('-').reverse().join('.')+'.':'Без связи доступна только стандартная ипотека. Ставка усредненная.');
  get('questions').inert=false;reset();
  window.addEventListener('pagehide',()=>{awaySince=null;reset()});
  window.addEventListener('pageshow',e=>{if(e.persisted){reset();offer()}});

@@ -267,3 +267,33 @@
  #mortgage .floating-pay span{font-size:12px}
  #yearChoices{gap:5px}
 }
+
+/* Universal calculator and sales QR */
+#programs .steps-loan .ownOption{grid-column:1/-1;justify-content:flex-start;padding:11px 14px;gap:12px}
+#programs .ownOption small,.capitalFlag small,#finishBlock small{display:block;font-weight:450;font-size:13px;line-height:1.48;margin-top:3px}
+#programs .ownOption small{color:#4d5663}
+#programs .ownOption:has(:checked) small{color:#f4efe5}
+.capitalFlag,#finishBlock,#trainingLink{grid-column:1/-1}
+.capitalFlag{display:flex;align-items:flex-start;gap:12px;font-weight:650;font-size:16px;cursor:pointer;background:#f4efe5;border:1px solid #e8dfd1;border-radius:16px;padding:16px}
+.capitalFlag input{width:22px;height:22px;flex-shrink:0;accent-color:var(--ink);appearance:auto;margin:1px 0 0}
+.capitalFlag:has(:checked){border-color:#9b733b;background:#fbf1db}
+.capitalFlag small,#finishBlock small{color:#4d5663}
+#finishBlock small{margin-top:9px}
+#finishBlock button{width:100%;min-height:54px}
+#noticeBox{margin:12px 0;border-radius:14px;padding:13px 15px;background:#ffffff15;line-height:1.5;overflow-wrap:anywhere}
+#noticeBox p{color:white;font-size:14px;margin:0}
+#mailDeal{display:flex;align-items:center;justify-content:center;min-height:46px;color:#152e43;background:#f1d9aa;border-radius:12px;font-weight:650;margin-top:10px;font-size:15px}
+#afterBox{margin-bottom:16px}
+#salesQR{margin:0 0 18px;font-size:14px}
+#salesQR summary,#salesQR a,#trainingLink{color:#795021;cursor:pointer;text-decoration:underline;text-underline-offset:4px;padding-block:10px}
+#salesQR a,#salesQR img{display:block}
+#salesQR img{background:white;padding:10px}
+#mortgage #estimate{scroll-margin:20px}
+#programs .steps-loan label:not(.primaryLoan):not(.ownOption){grid-column:span 2}
+@media(min-width:961px) and (max-width:1250px),(max-width:620px){
+ #programs .steps-loan label:not(.primaryLoan):not(.ownOption){grid-column:span 1}
+}
+@media(max-width:400px){
+ #programs .steps-loan .primaryLoan{padding:10px 8px;gap:5px 2px;font-size:13px}
+ #programs .primaryLoan b{font-size:12px}
+}

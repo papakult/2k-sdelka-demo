@@ -58,6 +58,10 @@ const Purchase=(()=>{
   if(!period(c.years,40))throw Error('Укажите срок от 1 до 40 лет.');
   if(!rate(c.rate))throw Error('Укажите ставку от 0 до 100%.');
   if(c.mode==='loan'){
+   if(c.id==='crimea'&&n>180){
+    if(!rate(c.afterRate))throw Error('Проверьте ставку с 16-го года.');
+    return mortgage({...c,mode:'promo',duration:180,early:c.rate,rate:c.afterRate},p);
+   }
    if(!c.split)return bank.plan(p,c.rate,n,c.family).rows;
    if(!rate(c.market)||!(c.limit>0&&c.limit<p))throw Error('Проверьте ставку для суммы сверх лимита.');
    const base=bank.plan(c.limit,c.rate,n,c.family).rows,extra=bank.plan(p-c.limit,c.market,n,false).rows;

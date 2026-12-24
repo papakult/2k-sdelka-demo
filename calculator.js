@@ -18,6 +18,28 @@
  const fields=all('#mortgage .field'),ranges=all('#mortgage input[type=range]');
  const options=all('input[name=program]'),choose=id=>options.find(o=>o.value===id).checked=true;
  const query=new URLSearchParams(location.search);
+ const extended=query.get('extended')==='1';
+ const manager=query.get('manager')==='1';
+ for(const item of options.filter(i=>['rural','east'].includes(i.value))){
+  item.disabled=!extended;item.parentElement.hidden=!extended;
+ }
+ show('pricing',extended);show('trainingLink',extended);show('capitalFlag',!extended);
+ $('.floating-pay').hidden=!extended;
+ if(!extended){
+  $('.costs summary').firstChild.textContent='Расходы на сделку ';
+  $('.costs p').hidden=el('capital').parentElement.hidden=true;
+  el('initial').previousElementSibling.textContent='Взнос и расходы';
+ }
+ if(manager){
+  $('#mortgage h2').textContent='Расчет для клиента';
+  if(el('salesQR')){
+   show('salesQR',true);
+   el('copySales').onclick=async()=>{
+    try{await navigator.clipboard.writeText($('#salesQR a').href);put('copySales','Ссылка скопирована')}
+    catch{put('copySales','Нажмите и удерживайте ссылку выше')}
+   };
+  }
+ }
  let policy=null,policyReset=false;
  let cfg,preview=false,mode='loan',firm='',demo=null,byPercent=false,perMetre=false,minDown;
  let current,baseQuote,own='',lastAuto=true,promoRate='16',drawRate='16';
@@ -79,7 +101,7 @@
   refresh();
  }
  async function sync(){
-  if(syncing||document.hidden)return;
+  if(!extended||syncing||document.hidden)return;
   syncing=true;
   try{configure(await Offers.read(4500),false)}catch{/* keep the last verified list in this page */}
   finally{syncing=false}
@@ -168,11 +190,17 @@
  function programme(c){
   const id=options.find(o=>o.checked).value,family=id==='family',standard=id==='standard',auto=id!=='own';
   const kind=val('kind'),key=family?'f'+val('children'):standard?'own':id;
-  const [normal,limitM=null,min=null]=cfg.rates[key],limit=limitM===null?null:limitM*1e6;
-  put('standardHint',cfg.date?pct(cfg.rates.own[0])+' · пример':'Нет ставки');
-  put('familyHint',!cfg.date?'Нет ставки':kind==='other'?'Уточните условия':pct(familyRate(c))+' · пример');
+  const [normal,limitM=null,min=null]=id==='crimea'?[8,8,20.1]:cfg.rates[key],limit=limitM===null?null:limitM*1e6;
+  put('standardHint',cfg.date?pct(cfg.rates.own[0])+' · усредненная':'Нет ставки');
+  put('familyHint',!cfg.date?'Нет ставки':kind==='other'?'Уточните условия':pct(familyRate(c)));
   let rate=normal,note=Loans.conditions[id],warning='';
-  if(standard)note='Одна ставка на весь срок. Если у вас есть предложение банка, введите его ставку ниже.';
+  const crimea=id==='crimea';
+  show('afterBox',crimea&&read('years')>15);
+  if(crimea){
+   if(read('years')>15)note+=' С 16-го года показан сценарий по выбранной вами ставке. Фактическую ставку уточните в банке.';
+   if(perMetre&&read('sqmRate')>350000)warning='Для крымской ипотеки цена за м² не должна превышать 350 000 ₽.';
+   if(read('years')>30)warning='Для этого расчета выберите срок до 30 лет.';
+  }
   if(family){
    if(kind==='other'){
     note='Для вторичного жилья нужны дополнительные основания и проверка населенного пункта.';
@@ -198,8 +226,8 @@
   }else if(lastAuto)rateInput.value=own;
   lastAuto=auto;
   show('family',family);show('rules',auto&&!standard);if(auto&&!standard)el('rules').href=Loans.sources[id];
-  put('eligibility',note+(auto&&!standard&&cfg.date?' Условия на '+cfg.date.split('-').reverse().join('.')+'.':''));
-  put('terms',!cfg.date?'Ставки не загрузились. Введите ставку банка.':warning?'Проверьте программу':standard?pct(rate)+' годовых · пример без льгот':auto?pct(rate)+' годовых · до '+num(limitM)+' млн ₽ · взнос от '+pct(min):'Индивидуальные условия');
+  put('eligibility',note+(auto&&!standard&&!crimea&&cfg.date?' Условия на '+cfg.date.split('-').reverse().join('.')+'.':''));
+  put('terms',!cfg.date?'Ставки не загрузились. Введите ставку банка.':warning?'Проверьте программу':standard?pct(rate)+' годовых · усредненная ставка':auto?pct(rate)+' годовых · до '+num(limitM)+' млн ₽ · взнос от '+pct(min):'Индивидуальные условия');
   const over=auto&&!standard&&!warning&&Math.round(c.price*100)-Math.round(c.down*100)>Math.round(limit*100);
   const combo=over&&(family||id==='it');
   show('combo',combo);
@@ -212,7 +240,7 @@
     put('enough','Внести '+money(minDown));show('enough',true);
    }
   }
-  return {id,warning,family,auto,split,outside,limit,market:split?read('market'):null,name:Loans.names[id]+(standard?' · пример ставки':'')+(family?' · '+el('children').selectedOptions[0].text+' · '+familyKinds[kind]:'')};
+  return {id,warning,family,auto,split,outside,limit,market:split?read('market'):null,name:Loans.names[id]+(standard?' · усредненная ставка':'')+(family?' · '+el('children').selectedOptions[0].text+' · '+familyKinds[kind]:'')};
  }
  function readDeal(){
   setup();
@@ -245,8 +273,8 @@
    }
   }
   const extra=all('.extra').reduce((sum,x)=>sum+(x.value.trim()?Purchase.read(x.value):0),0);
-  const capital=val('capital').trim()?read('capital'):0;
-  const args={mode,years,byMetre:perMetre,sqmRate:read('sqmRate'),rate:read('rate'),duration:read('duration'),draw:read('draw'),only:el('only').checked,early:read('early'),
+  const capital=extended&&val('capital').trim()?read('capital'):0;
+  const args={mode,years,afterRate:read('afterRate'),hasCapital:extended?capital>0:el('hasCapital').checked,byMetre:perMetre,sqmRate:read('sqmRate'),rate:read('rate'),duration:read('duration'),draw:read('draw'),only:el('only').checked,early:read('early'),
    months:read('months'),step:Number(val('step')),style:val('stylePay'),first:read('first'),later:read('later'),change:read('change'),
    delay:read('delay'),next:Purchase.portion(c.price,read('nextPct')),extra,capital,place:pr.outside?'Расчет для подходящей территории вне выбранного города':title(),sample:demo?.company,...c,...pr};
   return {...Purchase.calculate(args),policy};
@@ -285,7 +313,12 @@
     detail=c.split?money(c.limit)+' под '+pct(c.rate)+', еще '+money(c.principal-c.limit)+' под '+pct(c.market)+'. Две части, один срок.':pct(c.rate)+' годовых.';
     if(c.id==='standard'||c.id==='own'){
       const periods=n%10>=2&&n%10<=4&&n%100!==12?'платежа':'платежей';
-      detail=(c.id==='standard'?'Стандартная ипотека. Пример ставки ':'Своя ставка ')+pct(c.rate)+' на '+c.years+' '+yearUnit(c.years)+'. Всего '+n+' '+periods+'.';
+      detail=(c.id==='standard'?'Стандартная ипотека. Усредненная ставка ':'Своя ставка ')+pct(c.rate)+' на '+c.years+' '+yearUnit(c.years)+'. Всего '+n+' '+periods+'.';
+    }
+    if(c.id==='crimea'&&n>180){
+     headline='В месяц первые 15 лет';
+     alert='С 16-го года при '+pct(c.afterRate)+' в месяц '+rounded(rows[180][1]);
+     detail='Первые 15 лет под 8%. Далее расчет по ставке '+pct(c.afterRate)+'. Уточните ее в банке.';
     }
     if(c.family&&n>180){
      headline='В месяц первые 15 лет';
@@ -322,6 +355,9 @@
   }catch(e){current=null;error=e.message}
   put('error',error);
   const c=current;
+  put('rateCaution',isParts()?'Уточните график и итоговую стоимость у застройщика.':'Ставка примерная. Банк может изменить условия с учетом индивидуальных особенностей заемщика.');
+  show('finishBlock',!extended&&!preview);
+  notice.update(c);
   ['schedule','discuss','share'].forEach(id=>el(id).disabled=!c);
   const float=$('.floating-pay');
   float.href=c?'#estimate':'#error';
@@ -371,8 +407,9 @@
  function summary(c){
   const lines=[c.place,c.label,c.byMetre?'Площадь '+num(c.area)+' м², цена за м² '+money(c.sqmRate)+'.':'','Стоимость '+money(c.raw)+(c.fee?', '+(c.fee>0?'наценка ':'скидка ')+pct(Math.abs(c.fee))+', по договору '+money(c.price):'')+'.',
    'Взнос '+money(c.down)+' ('+pct(c.share)+').'+(c.capital?' В том числе маткапитал '+money(c.capital)+'.':''),
+   !extended?'Маткапитал во взносе: '+(c.hasCapital?'есть':'нет')+'.':'',
    c.policy?'В расходах страховка на первый год, '+c.policy.name+', '+c.policy.titles.toLowerCase()+', '+money(c.policy.amount)+(c.policy.manual?' (введенная цена).':' (ориентир).'):'',
-   'Расходы '+money(c.extra)+'. Своих денег на старте '+money(c.initial)+'.',
+   'Расходы '+money(c.extra)+(extended?'. Своих денег на старте ':'. Взнос и расходы ')+money(c.initial)+'.',
    (c.mode==='parts'?'Остаток':'Кредит')+' '+money(c.principal)+'.',
    c.headline+' · '+visiblePay(c),...c.phases.map(p=>p.join(' · ')),c.alert,c.detail];
   if(c.mode!=='parts')lines.push('Проценты за весь срок '+money(c.interest)+'.');
@@ -382,7 +419,7 @@
  }
  const quote=()=>['2К Сделка. Предварительный расчет',preview?'Предпросмотр ставок.':'',
     baseQuote?'Первый вариант\n'+summary(baseQuote):'',(baseQuote?'Текущий вариант\n':'')+summary(current),
-    'Сверьте условия с банком и застройщиком. Не оферта.'].filter(Boolean).join('\n\n');
+    el('rateCaution').textContent,'Сверьте условия с банком и застройщиком. Не оферта.'].filter(Boolean).join('\n\n');
  const formItems=all('#mortgage .fields input:not([type=range]),#mortgage .fields select');
  const numberFields=formItems.filter(x=>x.tagName==='INPUT'&&x.type==='text'&&x.id!=='project');
  function snapshot(){
@@ -397,6 +434,7 @@
   });
  }
  function reset(){
+  notice.reset();
   policy=null;policyReset=false;
   formItems.forEach(x=>{
    if(x.tagName==='SELECT')x.selectedIndex=0;
@@ -406,7 +444,9 @@
   mode='loan';perMetre=byPercent=false;lastAuto=true;resetFirm(initialFirm());
   drawRate=promoRate='16';own=num(cfg.rates.own[0]);
   el('children').value='2';$('.costs').open=false;
-  choose(!cfg.date?'own':Object.hasOwn(Loans.names,query.get('program'))?query.get('program'):'family');
+  set('afterRate',cfg.rates.own[0]);
+  const requested=query.get('program');
+  choose(!cfg.date?'own':options.some(i=>i.value===requested&&!i.disabled)?requested:manager||requested?'standard':'family');
   if(Object.hasOwn(Purchase.modes,query.get('mode')))setMode(query.get('mode'));
   baseQuote=null;put('keep','Сравнить два варианта');refresh();
  }
@@ -521,7 +561,7 @@
   if(c.id==='standard'||c.id==='own')el('loanInfo').append(' Суммы округлены до копеек. Из-за округления платежи в графике могут отличаться на несколько копеек.');
   for(const row of Purchase.schedule(c)){
    const tr=node('tr',body,'');
-   if(row[0]===c.duration+1&&['promo','tranche'].includes(mode)||c.family&&row[0]===181||isParts()&&row[0]===c.months)tr.className='shift';
+   if(row[0]===c.duration+1&&['promo','tranche'].includes(mode)||(c.family||c.id==='crimea')&&row[0]===181||isParts()&&row[0]===c.months)tr.className='shift';
    for(const v of (isParts()?[row[0],row[1],row[4]]:row))node('td',tr,num(v));
   }
   el('payments').showModal();$('.table').scrollTop=0;
@@ -537,17 +577,22 @@
   const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download='График покупки.csv';a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),10000);
  };
+ const notice=DealNotice.bind();
  el('mortgage').inert=true;
  put('paymentTitle','Загружаю условия');
- const visibility=Offers.read(3200).catch(()=>null);
+ const visibility=extended?Offers.read(3200).catch(()=>null):Promise.resolve({enabled:[]});
  if(query.get('preview')==='1'){
   try{cfg=JSON.parse(sessionStorage.getItem(Loans.previewKey));preview=Loans.valid(cfg)}catch{}
  }
  show('previewBanner',preview);
  if(!preview){
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),3500);
   try{cfg=await Loans.load('rates.json',{signal:controller.signal})}catch{
-   options.forEach(o=>o.disabled=o.value!=='own');cfg={date:'',rates:{own:[12]}};
+   try{
+    const r=await fetch('rates.json?v=2',{cache:'no-store',signal:AbortSignal.timeout(3500)});
+    cfg=await r.json();if(!r.ok||!Loans.valid(cfg))throw Error();
+    put('previewBanner','Показаны сохраненные ставки. Сверьте их с банком.');show('previewBanner',true);
+   }catch{options.forEach(o=>o.disabled=o.value!=='own');cfg={date:'',rates:{own:[19]}}}
   }finally{clearTimeout(timer)}
  }
  const state=await visibility;configure(state,true);
@@ -556,6 +601,7 @@
   put('offerNote','Список ЖК пока недоступен. Можно сделать общий расчет.');show('offerNote',true);
   setTimeout(sync,5000);
  }
+ if(!extended)return;
  document.addEventListener('visibilitychange',sync);
  window.addEventListener('pageshow',e=>{if(e.persisted)sync()});
  setInterval(sync,45000);
